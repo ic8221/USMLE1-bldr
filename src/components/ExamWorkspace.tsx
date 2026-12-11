@@ -1,0 +1,1320 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenCheck,
+  Calculator,
+  CheckCircle2,
+  ChevronDown,
+  Contrast,
+  Eraser,
+  Flag,
+  FlaskConical,
+  Grid2x2,
+  ImageOff,
+  Menu,
+  Pause,
+  Pencil,
+  Play,
+  Settings,
+  SunMedium,
+  X,
+  XCircle,
+  ZoomIn,
+} from 'lucide-react';
+import {
+  ExamSessionState,
+  HighlightRange,
+  LoadedExam,
+  Question,
+  QuestionImage,
+} from '../types/exam';
+import { formatOvertime, formatTime } from '../utils/examEngine';
+import { CalculatorModal } from './CalculatorModal';
+import { ImageLightbox } from './ImageLightbox';
+import { LabValuesDrawer } from './LabValuesDrawer';
+import { MarkdownRenderer } from './MarkdownRenderer';
+import { NotesDrawer } from './NotesDrawer';
+
+interface ExamWorkspaceProps {
+  exam: LoadedExam;
+  session: ExamSessionState;
+  questionMap: Map<string, Question>;
+  isReviewMode: boolean; // true when reviewing after final summary
+  darkMode: boolean;
+  textScale: number;
+  showStrikeoutButton: boolean;
+  notes: string;
+  isPaused: boolean;
+  onToggleDarkMode: () => void;
+  onChangeTextScale: (next: number) => void;
+  onToggleShowStrikeoutButton: () => void;
+  onSelectAnswer: (questionId: string, letter: string) => void;
+  onToggleMark: (questionId: string) => void;
+  onToggleStrikethrough: (questionId: string, letter: string) => void;
+  onChangeHighlights: (questionId: string, next: HighlightRange[]) => void;
+  onChangeQuestionNote: (questionId: string, note: string) => void;
+  onCheckTutorAnswer: (questionId: string) => void;
+  onNavigateItem: (nextIndex: number) => void;
+  onOpenReviewScreen: () => void;
+  onTogglePause: () => void;
+  onEndBlock: () => void;
+  onChangeNotes: (next: string) => void;
+  onReturnToSummary: () => void;
+}
+
+const TEXT_SCALE_OPTIONS = [100, 125, 150, 200] as const;
+
+const ClinicalFigureCard: React.FC<{
+  image: QuestionImage;
+  onOpen: () => void;
+}> = ({ image, onOpen }) => {
+  const [failed, setFailed] = useState(false);
+  const [inverted, setInverted] = useState(false);
+  const [highContrast, setHighContrast] = useState(false);
+
+  const filterClasses = [
+    inverted ? 'invert' : '',
+    highContrast ? 'contrast-150 brightness-105' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <figure className="border border-slate-300 dark:border-slate-700 border-t-2 border-t-[#00466e] dark:border-t-sky-500 rounded-[2px] overflow-hidden bg-white dark:bg-[#131f30] shadow-sm flex flex-col">
+      <div className="flex items-stretch min-h-[220px]">
+        {/* Official USMLE Left Vertical Image Toolbar: Invert / Contrast / Zoom */}
+        <div className="w-[58px] shrink-0 border-r border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 flex flex-col items-center justify-center gap-2 py-2 px-1">
+          <button
+            type="button"
+            onClick={() => setInverted((v) => !v)}
+            aria-pressed={inverted}
+            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+              inverted
+                ? 'bg-[#00466e] text-white'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Contrast className="w-4 h-4" aria-hidden="true" />
+            <span>Invert</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHighContrast((v) => !v)}
+            aria-pressed={highContrast}
+            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+              highContrast
+                ? 'bg-[#00466e] text-white'
+                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+            }`}
+          >
+            <SunMedium className="w-4 h-4" aria-hidden="true" />
+            <span>Contrast</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpen}
+            className="w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            aria-label={`Open full-size zoom viewer for ${image.label}`}
+          >
+            <ZoomIn className="w-4 h-4" aria-hidden="true" />
+            <span>Zoom</span>
+          </button>
+        </div>
+
+        {/* Image Viewport */}
+        {failed ? (
+          <div className="flex-1 flex flex-col items-center justify-center gap-2 p-4 text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-slate-900">
+            <ImageOff className="w-7 h-7 text-slate-400" aria-hidden="true" />
+            <span className="text-xs text-center">{image.label}</span>
+            <span className="text-[11px] text-slate-400">Image file unavailable</span>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={onOpen}
+            className="flex-1 bg-black flex items-center justify-center overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00466e]"
+            aria-label={`Zoom image: ${image.label}`}
+          >
+            <img
+              src={image.file}
+              alt={image.label}
+              referrerPolicy="no-referrer"
+              onError={() => setFailed(true)}
+              className={`w-full max-h-[260px] object-contain transition-all duration-150 ${filterClasses}`}
+            />
+          </button>
+        )}
+      </div>
+
+      <figcaption className="px-3 py-1.5 text-[11px] text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+        {image.label}
+      </figcaption>
+    </figure>
+  );
+};
+
+export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
+  exam,
+  session,
+  questionMap,
+  isReviewMode,
+  darkMode,
+  textScale,
+  showStrikeoutButton,
+  notes,
+  isPaused,
+  onToggleDarkMode,
+  onChangeTextScale,
+  onToggleShowStrikeoutButton,
+  onSelectAnswer,
+  onToggleMark,
+  onToggleStrikethrough,
+  onChangeHighlights,
+  onChangeQuestionNote,
+  onCheckTutorAnswer,
+  onNavigateItem,
+  onOpenReviewScreen,
+  onTogglePause,
+  onEndBlock,
+  onChangeNotes,
+  onReturnToSummary,
+}) => {
+  const [rightDrawer, setRightDrawer] = useState<'none' | 'labs' | 'notes'>('none');
+  const [calculatorOpen, setCalculatorOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [overviewOpen, setOverviewOpen] = useState(false);
+  const [lightboxImage, setLightboxImage] = useState<QuestionImage | null>(null);
+  const [confirmEndBlockOpen, setConfirmEndBlockOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const mainContentRef = useRef<HTMLElement | null>(null);
+  const settingsRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    mainContentRef.current?.scrollTo({ top: 0 });
+  }, [session.currentBlockIndex, session.currentItemIndex]);
+
+  // Close Settings dropdown on outside click
+  useEffect(() => {
+    if (!settingsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [settingsOpen]);
+
+  const currentBlock = session.blocks[session.currentBlockIndex];
+  const currentQuestionId = currentBlock?.questionIds[session.currentItemIndex];
+  const question = currentQuestionId ? questionMap.get(currentQuestionId) : undefined;
+
+  const isTutorChecked = question ? Boolean(session.checkedQuestions[question.id]) : false;
+  const isChoiceLocked = isReviewMode || isTutorChecked;
+
+  // Authentic USMLE Keyboard Controls: A-F select choices, Esc closes dialogs/menus
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSettingsOpen(false);
+        setOverviewOpen(false);
+        setConfirmEndBlockOpen(false);
+        setCalculatorOpen(false);
+        return;
+      }
+
+      if (
+        !question ||
+        isChoiceLocked ||
+        isPaused ||
+        confirmEndBlockOpen ||
+        overviewOpen ||
+        lightboxImage ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      ) {
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      const upper = e.key.toUpperCase();
+      if (/^[A-J]$/.test(upper)) {
+        const matchedChoice = question.choices.find(
+          (c) => c.letter.toUpperCase() === upper
+        );
+        if (matchedChoice) {
+          onSelectAnswer(question.id, matchedChoice.letter);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [
+    question,
+    isChoiceLocked,
+    isPaused,
+    confirmEndBlockOpen,
+    overviewOpen,
+    lightboxImage,
+    onSelectAnswer,
+  ]);
+
+  // Day Time Remaining (official USMLE bottom-left metric: remaining current block + future blocks + break pool)
+  const dayTimeRemainingSeconds = useMemo(() => {
+    const remainingBlockSum = session.blocks.reduce((sum, blk, idx) => {
+      if (idx < session.currentBlockIndex || blk.status === 'completed') {
+        return sum;
+      }
+      return sum + blk.remainingSeconds;
+    }, 0);
+    return remainingBlockSum + session.remainingBreakSeconds;
+  }, [session.blocks, session.currentBlockIndex, session.remainingBreakSeconds]);
+
+  if (!currentBlock || !question) {
+    return null;
+  }
+
+  const blockTotal = currentBlock.questionIds.length;
+  const currentAnswer = session.answers[question.id];
+  const isMarked = Boolean(session.marked[question.id]);
+  const struckLetters = session.strikethroughs[question.id] ?? [];
+  const questionHighlights = session.highlights[question.id] ?? [];
+  const currentItemNote = session.questionNotes?.[question.id] ?? '';
+  const showExplanation = isReviewMode || isTutorChecked;
+
+  const isTimed = session.config.examMode === 'timed';
+  const isOvertime =
+    isTimed &&
+    session.config.timerMode === 'overrun' &&
+    currentBlock.remainingSeconds === 0 &&
+    currentBlock.overtimeSeconds > 0;
+  const lowTimeThreshold = Math.min(
+    300,
+    Math.max(15, Math.floor(currentBlock.allocatedSeconds * 0.25))
+  );
+  const isLowTime =
+    isTimed &&
+    !isOvertime &&
+    currentBlock.remainingSeconds > 0 &&
+    currentBlock.remainingSeconds <= lowTimeThreshold;
+
+  const unansweredInBlock = currentBlock.questionIds.filter(
+    (id) => !session.answers[id]
+  ).length;
+  const markedInBlock = currentBlock.questionIds.filter(
+    (id) => session.marked[id]
+  ).length;
+
+  const hasPrevious = session.currentItemIndex > 0;
+  const hasNext = session.currentItemIndex < blockTotal - 1;
+
+  const isCorrectUserAnswer =
+    Boolean(currentAnswer) &&
+    currentAnswer.toUpperCase() === question.correct_answer.toUpperCase();
+
+  return (
+    <div className="h-screen flex overflow-hidden bg-white dark:bg-[#0d1520] text-slate-900 dark:text-slate-100">
+      {/* OFFICIAL USMLE LEFT "QUESTION STATUS" SIDEBAR (full height on desktop) */}
+      <nav
+        aria-label="Question Status Navigation"
+        className={`${
+          mobileNavOpen
+            ? 'fixed inset-y-0 left-0 z-40 flex shadow-2xl'
+            : 'hidden md:flex'
+        } w-[86px] shrink-0 flex-col border-r border-[#8d9aa7] dark:border-slate-700 bg-white dark:bg-[#111c2b] select-none`}
+      >
+        {/* Top "Question Status" Header Cell aligned with Top Navy Bar */}
+        <div className="h-[60px] shrink-0 px-1.5 flex items-center justify-center text-center border-b border-[#8d9aa7] dark:border-slate-700 bg-white dark:bg-[#111c2b]">
+          <span className="text-[12px] font-bold leading-tight text-slate-900 dark:text-slate-100">
+            Question
+            <br />
+            Status
+          </span>
+        </div>
+
+        {/* Scrollable Alternating Item List */}
+        <div className="flex-1 overflow-y-auto nbme-scroll">
+          {currentBlock.questionIds.map((qid, idx) => {
+            const qObj = questionMap.get(qid);
+            const isCurrent = idx === session.currentItemIndex;
+            const userAns = session.answers[qid];
+            const isItemMarked = Boolean(session.marked[qid]);
+            const hasItemNote = Boolean(session.questionNotes?.[qid]?.trim());
+            const isItemChecked =
+              isReviewMode || Boolean(session.checkedQuestions[qid]);
+            const isItemCorrect =
+              Boolean(userAns) &&
+              Boolean(qObj) &&
+              userAns.toUpperCase() === qObj!.correct_answer.toUpperCase();
+
+            return (
+              <button
+                key={qid}
+                type="button"
+                onClick={() => {
+                  onNavigateItem(idx);
+                  setMobileNavOpen(false);
+                }}
+                aria-current={isCurrent ? 'step' : undefined}
+                aria-label={`Item ${idx + 1}${isItemMarked ? ', Marked' : ''}${
+                  hasItemNote ? ', Has Note' : ''
+                }${userAns ? `, Answered ${userAns}` : ', Unanswered'}`}
+                className={`w-full h-[27px] px-1.5 grid grid-cols-[14px_1fr_24px] items-center text-[12px] font-mono tabular-nums border-b border-slate-300/60 dark:border-slate-800 transition-colors cursor-pointer ${
+                  isCurrent
+                    ? 'bg-[#00466e] text-white font-bold'
+                    : idx % 2 === 0
+                    ? 'bg-white dark:bg-[#111c2b] text-slate-900 dark:text-slate-200 hover:bg-[#e3edf5] dark:hover:bg-slate-800'
+                    : 'bg-[#d8d8d8] dark:bg-[#182538] text-slate-900 dark:text-slate-200 hover:bg-[#cddbe7] dark:hover:bg-slate-800'
+                }`}
+              >
+                {/* Left slot: Unanswered black dot OR Review check/X */}
+                <span className="flex items-center justify-center">
+                  {isItemChecked ? (
+                    isItemCorrect ? (
+                      <CheckCircle2
+                        className={`w-3.5 h-3.5 ${
+                          isCurrent
+                            ? 'text-emerald-300'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <XCircle
+                        className={`w-3.5 h-3.5 ${
+                          isCurrent
+                            ? 'text-red-300'
+                            : 'text-red-600 dark:text-red-400'
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )
+                  ) : !userAns ? (
+                    <span
+                      className={`w-[7px] h-[7px] rounded-full ${
+                        isCurrent ? 'bg-white' : 'bg-slate-950 dark:bg-slate-200'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </span>
+
+                {/* Center slot: Item number */}
+                <span className="text-center leading-none">{idx + 1}</span>
+
+                {/* Right slot: USMLE Red Flag + Note Pencil */}
+                <span className="flex items-center justify-end gap-0.5">
+                  {isItemMarked && (
+                    <Flag
+                      className={`w-3 h-3 shrink-0 ${
+                        isCurrent
+                          ? 'text-red-300 fill-red-400'
+                          : 'text-red-600 fill-red-600 dark:text-red-400 dark:fill-red-400'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {hasItemNote && (
+                    <Pencil
+                      className={`w-2.5 h-2.5 shrink-0 ${
+                        isCurrent
+                          ? 'text-sky-200'
+                          : 'text-slate-700 dark:text-sky-300'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      {/* Mobile backdrop for sidebar */}
+      {mobileNavOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-slate-950/50 md:hidden"
+          onClick={() => setMobileNavOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* RIGHT SHELL: TOP BAR + MAIN WORKSPACE + BOTTOM BAR */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* TOP USMLE TEAL-NAVY BAR (#00466e) */}
+        <header className="h-[60px] shrink-0 bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452] px-2.5 sm:px-3.5 flex items-center justify-between gap-2">
+          {/* Left: Mobile Sidebar Toggle + Item/Block Info Box + Exam Title */}
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((o) => !o)}
+              aria-label="Toggle Question Status Sidebar"
+              className="md:hidden p-1.5 rounded-[2px] border border-white/40 hover:bg-white/10 cursor-pointer"
+            >
+              <Menu className="w-4 h-4" aria-hidden="true" />
+            </button>
+
+            {/* Official USMLE White-Bordered Item/Block Info Panel */}
+            <button
+              type="button"
+              onClick={() => setOverviewOpen(true)}
+              title="Click to view Exam Overview"
+              className="px-2.5 py-1 border border-white/75 hover:bg-white/10 transition-colors text-center leading-tight shrink-0 cursor-pointer tabular-nums"
+            >
+              <div className="text-[11px] font-semibold whitespace-nowrap">
+                Item: {session.currentItemIndex + 1} of {blockTotal}
+              </div>
+              <div className="text-[11px] text-white/90 whitespace-nowrap">
+                Block: {session.currentBlockIndex + 1} of {session.blocks.length}
+              </div>
+            </button>
+
+            <div className="hidden xl:flex flex-col justify-end min-w-0">
+              <span className="text-[13px] font-medium text-white/95 truncate max-w-[260px]">
+                {exam.title}
+                {isReviewMode ? ' (Review)' : ''}
+              </span>
+              <span className="text-[10px] text-sky-200/90 tabular-nums">
+                Section {question.section_number}
+              </span>
+            </div>
+          </div>
+
+          {/* Center: Classic USMLE Previous | 1 / N | Next Navigation Cluster */}
+          <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+            <button
+              type="button"
+              disabled={!hasPrevious}
+              onClick={() => onNavigateItem(session.currentItemIndex - 1)}
+              className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+            >
+              <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center shadow-xs">
+                <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-medium leading-none">Previous</span>
+            </button>
+
+            <span className="text-xs font-mono font-semibold tabular-nums text-white/95 whitespace-nowrap">
+              {session.currentItemIndex + 1} / {blockTotal}
+            </span>
+
+            <button
+              type="button"
+              disabled={!hasNext}
+              onClick={() => onNavigateItem(session.currentItemIndex + 1)}
+              className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+            >
+              <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center shadow-xs">
+                <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
+              </span>
+              <span className="text-[11px] font-medium leading-none">Next</span>
+            </button>
+          </div>
+
+          {/* Far Right: Classic USMLE White-Tile Tool Icons (Lab Values, Notes, Calculator, Settings) */}
+          <div className="flex items-center gap-2 sm:gap-3.5 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                setRightDrawer((d) => (d === 'labs' ? 'none' : 'labs'))
+              }
+              aria-pressed={rightDrawer === 'labs'}
+              className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <span
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                  rightDrawer === 'labs'
+                    ? 'bg-[#f2ca52] text-[#003452]'
+                    : 'bg-white text-[#00466e]'
+                }`}
+              >
+                <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+                Lab Values
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setRightDrawer((d) => (d === 'notes' ? 'none' : 'notes'))
+              }
+              aria-pressed={rightDrawer === 'notes'}
+              className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <span
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                  rightDrawer === 'notes'
+                    ? 'bg-[#f2ca52] text-[#003452]'
+                    : 'bg-white text-[#00466e]'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+                Notes
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCalculatorOpen((o) => !o)}
+              aria-pressed={calculatorOpen}
+              className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <span
+                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                  calculatorOpen
+                    ? 'bg-[#f2ca52] text-[#003452]'
+                    : 'bg-white text-[#00466e]'
+                }`}
+              >
+                <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+              </span>
+              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+                Calculator
+              </span>
+            </button>
+
+            {/* Settings Dropdown Menu (matching USMLE ITD screenshot) */}
+            <div ref={settingsRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen((o) => !o)}
+                aria-expanded={settingsOpen}
+                aria-haspopup="menu"
+                className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <span
+                  className={`px-1.5 h-6 rounded-[2px] flex items-center gap-0.5 transition-colors ${
+                    settingsOpen
+                      ? 'bg-[#f2ca52] text-[#003452]'
+                      : 'bg-white text-[#00466e]'
+                  }`}
+                >
+                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+                  Settings
+                </span>
+              </button>
+
+              {settingsOpen && (
+                <div
+                  role="menu"
+                  aria-label="Exam Settings"
+                  className="absolute right-0 top-[54px] z-50 w-64 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 shadow-2xl divide-y divide-slate-200 dark:divide-slate-700"
+                >
+                  {/* Resize Text */}
+                  <div className="p-3 space-y-2">
+                    <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                      Resize Text
+                    </div>
+                    <div className="grid grid-cols-4 gap-1">
+                      {TEXT_SCALE_OPTIONS.map((scale) => (
+                        <button
+                          key={scale}
+                          type="button"
+                          onClick={() => onChangeTextScale(scale)}
+                          className={`py-1.5 text-xs font-mono font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                            textScale === scale
+                              ? 'border-[#00466e] bg-[#00466e] text-white'
+                              : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
+                          }`}
+                        >
+                          {scale}%
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Color Theme */}
+                  <div className="p-3 space-y-2">
+                    <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                      Color Theme
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (darkMode) onToggleDarkMode();
+                        }}
+                        className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                          !darkMode
+                            ? 'border-[#00466e] bg-[#00466e] text-white'
+                            : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        Default
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (!darkMode) onToggleDarkMode();
+                        }}
+                        className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                          darkMode
+                            ? 'border-sky-400 bg-[#00466e] text-white'
+                            : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        Dark Theme
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Strikeout Button Visibility + Block Review */}
+                  <div className="p-2 space-y-1">
+                    <button
+                      type="button"
+                      onClick={onToggleShowStrikeoutButton}
+                      className="w-full px-2.5 py-2 rounded-[2px] text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                    >
+                      <span>{showStrikeoutButton ? 'Hide Strikeout (ab)' : 'Show Strikeout (ab)'}</span>
+                      <span className="font-mono text-[11px] text-[#00466e] dark:text-sky-300">
+                        {showStrikeoutButton ? 'Shown' : 'Hidden'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        if (isReviewMode) onReturnToSummary();
+                        else onOpenReviewScreen();
+                      }}
+                      className="w-full px-2.5 py-2 rounded-[2px] text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
+                    >
+                      <span>{isReviewMode ? 'Score Summary' : 'Review Block Grid'}</span>
+                      <Grid2x2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  {/* Keyboard Controls Legend */}
+                  <div className="px-3 py-2.5 bg-slate-50 dark:bg-slate-900/70 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <strong className="text-slate-800 dark:text-slate-200">Shortcuts:</strong>{' '}
+                    Press <span className="font-mono">A–F</span> to select answer, right-click any
+                    choice to strike out, drag-select stem text to highlight.
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {/* MIDDLE CONTENT + RIGHT SPLIT DRAWER */}
+        <div className="flex-1 flex min-h-0 overflow-hidden relative">
+          <main
+            ref={mainContentRef}
+            className="flex-1 overflow-y-auto nbme-scroll bg-white dark:bg-[#0d1520]"
+          >
+            <div
+              className="max-w-[880px] px-6 sm:px-10 py-5 space-y-5"
+              style={{ fontSize: `${textScale}%` }}
+            >
+              {/* Top Row inside Content Area: Official USMLE "[ ] [Red Flag] Mark Question" */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-200 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={isMarked}
+                    onChange={() => onToggleMark(question.id)}
+                    className="w-3.5 h-3.5 accent-[#00466e] cursor-pointer"
+                  />
+                  <Flag
+                    className={`w-3.5 h-3.5 ${
+                      isMarked
+                        ? 'text-red-600 fill-red-600 dark:text-red-400 dark:fill-red-400'
+                        : 'text-red-600/80 dark:text-red-400/80'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>Mark Question</span>
+                </label>
+
+                <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                  {questionHighlights.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onChangeHighlights(question.id, [])}
+                      className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                    >
+                      <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
+                      Clear highlights ({questionHighlights.length})
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Clinical Images Above Stem (with USMLE Left Invert / Contrast / Zoom Bar) */}
+              {question.images && question.images.length > 0 && (
+                <div
+                  className={`grid gap-4 ${
+                    question.images.length === 1
+                      ? 'grid-cols-1 max-w-lg'
+                      : 'grid-cols-1 sm:grid-cols-2'
+                  }`}
+                >
+                  {question.images.map((img, idx) => (
+                    <ClinicalFigureCard
+                      key={`${question.id}-img-${idx}`}
+                      image={img}
+                      onOpen={() => setLightboxImage(img)}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Question Stem (with Markdown Tables & Persistent Yellow Highlighting) */}
+              <div data-testid="question-stem" className="leading-[1.65]">
+                <MarkdownRenderer
+                  content={question.stem}
+                  enableHighlighting
+                  highlights={questionHighlights}
+                  onHighlightsChange={(next) => onChangeHighlights(question.id, next)}
+                />
+              </div>
+
+              {/* Official USMLE Single Bordered Answer Choices Box */}
+              <fieldset className="max-w-2xl border border-[#00466e] border-b-[3px] border-b-[#00466e] dark:border-sky-600 dark:border-b-sky-500 bg-white dark:bg-[#111c2b]">
+                <legend className="sr-only">Answer choices</legend>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                  {question.choices.map((choice) => {
+                    const isSelected = currentAnswer === choice.letter;
+                    const isStruck = struckLetters.includes(choice.letter);
+                    const isCorrectChoice =
+                      choice.letter.toUpperCase() ===
+                      question.correct_answer.toUpperCase();
+
+                    let rowBg =
+                      'hover:bg-[#f2f7fb] dark:hover:bg-slate-800/50';
+                    if (showExplanation) {
+                      if (isCorrectChoice) {
+                        rowBg = 'bg-emerald-50 dark:bg-emerald-950/40';
+                      } else if (isSelected && !isCorrectChoice) {
+                        rowBg = 'bg-red-50 dark:bg-red-950/40';
+                      }
+                    } else if (isSelected) {
+                      rowBg = 'bg-[#edf4fa] dark:bg-[#173049]';
+                    }
+
+                    return (
+                      <div
+                        key={choice.letter}
+                        onContextMenu={(e) => {
+                          e.preventDefault();
+                          onToggleStrikethrough(question.id, choice.letter);
+                        }}
+                        className={`group flex items-start gap-2.5 px-3.5 py-2.5 transition-colors ${rowBg}`}
+                      >
+                        <label className="flex-1 flex items-start gap-2.5 cursor-pointer">
+                          <input
+                            type="radio"
+                            name={`q-${question.id}`}
+                            value={choice.letter}
+                            checked={isSelected}
+                            disabled={isChoiceLocked}
+                            onChange={() =>
+                              onSelectAnswer(question.id, choice.letter)
+                            }
+                            className="mt-1 w-3.5 h-3.5 accent-[#00466e] dark:accent-sky-400 shrink-0 cursor-pointer disabled:cursor-default"
+                          />
+                          <span
+                            className={`flex-1 leading-snug ${
+                              isStruck && !showExplanation
+                                ? 'line-through text-slate-400 dark:text-slate-500'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            <span className="font-semibold mr-1.5">
+                              {choice.letter}.
+                            </span>
+                            <span>{choice.text}</span>
+                          </span>
+                        </label>
+
+                        {/* Status Indicators in Review/Tutor Mode OR Classic USMLE "ab" Strikeout Button */}
+                        <div className="flex items-center gap-2 shrink-0 pt-0.5">
+                          {showExplanation && isCorrectChoice && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+                              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                              Correct
+                            </span>
+                          )}
+                          {showExplanation && isSelected && !isCorrectChoice && (
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 dark:text-red-400 whitespace-nowrap">
+                              <XCircle className="w-4 h-4" aria-hidden="true" />
+                              Your Answer
+                            </span>
+                          )}
+                          {!showExplanation && showStrikeoutButton && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onToggleStrikethrough(question.id, choice.letter)
+                              }
+                              aria-label={`${
+                                isStruck ? 'Remove strikethrough from' : 'Cross out'
+                              } choice ${choice.letter}`}
+                              aria-pressed={isStruck}
+                              title="Cross out choice (or right-click)"
+                              className={`px-1.5 py-0.5 rounded-[2px] text-[11px] font-serif leading-none line-through transition-colors cursor-pointer ${
+                                isStruck
+                                  ? 'bg-[#00466e] text-white'
+                                  : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700'
+                              }`}
+                            >
+                              ab
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              {/* Official USMLE Action Row: "Proceed to Next Item" + Tutor "Check Answer" */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {hasNext ? (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateItem(session.currentItemIndex + 1)}
+                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    Proceed to Next Item
+                  </button>
+                ) : isReviewMode ? (
+                  <button
+                    type="button"
+                    onClick={onReturnToSummary}
+                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    Return to Score Summary
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenReviewScreen}
+                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  >
+                    Review Block Items
+                  </button>
+                )}
+
+                {!isReviewMode &&
+                  session.config.examMode === 'tutor' &&
+                  !isTutorChecked && (
+                    <button
+                      type="button"
+                      onClick={() => onCheckTutorAnswer(question.id)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <BookOpenCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                      Check Answer
+                    </button>
+                  )}
+              </div>
+
+              {/* Review / Tutor Explanation Panel */}
+              {showExplanation && (
+                <section
+                  aria-label="Answer Explanation"
+                  className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70">
+                    <div className="flex items-center gap-2.5 text-sm font-semibold">
+                      <span className="text-slate-900 dark:text-white">
+                        Correct Answer: {question.correct_answer}
+                      </span>
+                      <span className="text-slate-400" aria-hidden="true">
+                        ·
+                      </span>
+                      {!currentAnswer ? (
+                        <span className="text-slate-600 dark:text-slate-400">
+                          Not Answered
+                        </span>
+                      ) : isCorrectUserAnswer ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400">
+                          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                          You answered correctly ({currentAnswer})
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-red-700 dark:text-red-400">
+                          <XCircle className="w-4 h-4" aria-hidden="true" />
+                          Your answer: {currentAnswer} (Incorrect)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Full Explanation Markdown */}
+                  <div className="space-y-2">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                      Explanation
+                    </h3>
+                    <MarkdownRenderer content={question.explanation} />
+                  </div>
+
+                  {/* Distinct Shaded Educational Objective Box */}
+                  {question.educational_objective && (
+                    <div className="p-5 rounded-[2px] border border-[#00466e]/25 dark:border-sky-500/30 bg-[#eef5fa] dark:bg-[#132338] space-y-1.5">
+                      <h3 className="text-xs font-bold tracking-wide text-[#00466e] dark:text-sky-300">
+                        Educational Objective
+                      </h3>
+                      <p className="text-[0.95em] leading-relaxed text-slate-800 dark:text-slate-100">
+                        {question.educational_objective}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              )}
+            </div>
+          </main>
+
+          {/* RIGHT DOCKED USMLE SPLIT DRAWERS */}
+          <LabValuesDrawer
+            isOpen={rightDrawer === 'labs'}
+            onClose={() => setRightDrawer('none')}
+          />
+          <NotesDrawer
+            isOpen={rightDrawer === 'notes'}
+            examTitle={exam.title}
+            currentItemNumber={session.currentItemIndex + 1}
+            itemNote={currentItemNote}
+            onChangeItemNote={(next) => onChangeQuestionNote(question.id, next)}
+            notes={notes}
+            onChangeNotes={onChangeNotes}
+            onClose={() => setRightDrawer('none')}
+          />
+        </div>
+
+        {/* BOTTOM USMLE TEAL-NAVY BAR (#00466e) */}
+        <footer className="h-[54px] shrink-0 bg-[#00466e] dark:bg-[#082c45] text-white border-t border-[#003452] px-3 sm:px-4 flex items-center justify-between gap-3">
+          {/* Left: Official USMLE White-Bordered Timer Info Panel */}
+          {!isReviewMode ? (
+            <div
+              data-testid="exam-timer"
+              className={`px-2.5 py-1 border text-[11px] font-mono leading-snug tabular-nums shrink-0 ${
+                isOvertime
+                  ? 'border-red-300 bg-red-700/90 text-white'
+                  : isLowTime
+                  ? 'border-amber-300 bg-amber-600/35 text-amber-100'
+                  : 'border-white/75 text-white'
+              }`}
+            >
+              <div className="whitespace-nowrap font-semibold">
+                {isTimed ? (
+                  isOvertime ? (
+                    <>Block Overtime: {formatOvertime(currentBlock.overtimeSeconds)}</>
+                  ) : (
+                    <>Block Time Remaining: {formatTime(currentBlock.remainingSeconds)}</>
+                  )
+                ) : (
+                  <>Block Time Elapsed: {formatTime(currentBlock.elapsedSeconds)}</>
+                )}
+              </div>
+              <div className="whitespace-nowrap text-white/85">
+                Day Time Remaining: {formatTime(dayTimeRemainingSeconds)}
+              </div>
+            </div>
+          ) : (
+            <div className="px-2.5 py-1 border border-white/60 text-[11px] font-medium whitespace-nowrap">
+              Review Mode · Block {session.currentBlockIndex + 1} of {session.blocks.length}
+            </div>
+          )}
+
+          {/* Center: Classic Circular Pause Button (or Review Grid link) */}
+          <div className="flex items-center gap-4 shrink-0">
+            {!isReviewMode && (
+              <button
+                type="button"
+                onClick={onTogglePause}
+                className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center">
+                  <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                </span>
+                <span className="text-[11px] font-medium leading-none">Pause</span>
+              </button>
+            )}
+          </div>
+
+          {/* Right: Classic USMLE End Block Button (Red X when unanswered, White Square Play when complete) */}
+          <div className="flex items-center gap-3 shrink-0">
+            {isReviewMode ? (
+              <button
+                type="button"
+                onClick={onReturnToSummary}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] bg-white text-[#00466e] hover:bg-sky-50 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
+                Score Summary
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmEndBlockOpen(true)}
+                className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                {unansweredInBlock > 0 ? (
+                  <span className="w-6 h-6 rounded-full bg-[#d32f2f] border border-white/80 text-white flex items-center justify-center">
+                    <X className="w-3.5 h-3.5 stroke-[3]" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <span className="w-6 h-6 rounded-[2px] border-2 border-white text-white flex items-center justify-center">
+                    <Play className="w-3 h-3 fill-current" aria-hidden="true" />
+                  </span>
+                )}
+                <span className="text-[11px] font-medium leading-none whitespace-nowrap">
+                  End Block
+                </span>
+              </button>
+            )}
+          </div>
+        </footer>
+      </div>
+
+      {/* Floating Draggable USMLE Calculator */}
+      <CalculatorModal
+        isOpen={calculatorOpen}
+        onClose={() => setCalculatorOpen(false)}
+      />
+
+      {/* Clinical Image Zoom Lightbox */}
+      <ImageLightbox
+        image={lightboxImage}
+        onClose={() => setLightboxImage(null)}
+      />
+
+      {/* Exam Overview Modal (opened from top-left Item/Block box) */}
+      {overviewOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Exam Overview"
+          className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
+        >
+          <div className="max-w-lg w-full rounded-[3px] border-2 border-[#00466e] bg-white dark:bg-[#131f30] shadow-2xl overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#00466e] text-white flex items-center justify-between">
+              <h2 className="text-sm font-bold">Exam Overview — {exam.title}</h2>
+              <button
+                type="button"
+                onClick={() => setOverviewOpen(false)}
+                aria-label="Close Exam Overview"
+                className="p-0.5 rounded hover:bg-white/15 cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="p-4 space-y-4">
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-700">
+                <table className="w-full text-left text-xs tabular-nums border-collapse">
+                  <thead>
+                    <tr className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                      <th className="px-3 py-2 font-semibold">Block</th>
+                      <th className="px-3 py-2 font-semibold">Answered</th>
+                      <th className="px-3 py-2 font-semibold">Marked</th>
+                      <th className="px-3 py-2 font-semibold">Time</th>
+                      <th className="px-3 py-2 font-semibold">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                    {session.blocks.map((blk) => {
+                      const ansCount = blk.questionIds.filter(
+                        (id) => Boolean(session.answers[id])
+                      ).length;
+                      const mkCount = blk.questionIds.filter(
+                        (id) => Boolean(session.marked[id])
+                      ).length;
+                      return (
+                        <tr
+                          key={blk.blockIndex}
+                          className={
+                            blk.blockIndex === session.currentBlockIndex
+                              ? 'bg-[#edf4fa] dark:bg-[#16304b] font-semibold'
+                              : ''
+                          }
+                        >
+                          <td className="px-3 py-2">Block {blk.blockIndex + 1}</td>
+                          <td className="px-3 py-2 font-mono">
+                            {ansCount}/{blk.questionIds.length}
+                          </td>
+                          <td className="px-3 py-2 font-mono">{mkCount}</td>
+                          <td className="px-3 py-2 font-mono">
+                            {session.config.examMode === 'timed'
+                              ? formatTime(blk.remainingSeconds)
+                              : formatTime(blk.elapsedSeconds)}
+                          </td>
+                          <td className="px-3 py-2 capitalize">
+                            {blk.status.replace('_', ' ')}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300 tabular-nums">
+                <span>
+                  Shared Break Pool Remaining:{' '}
+                  <strong className="font-mono text-slate-900 dark:text-white">
+                    {formatTime(session.remainingBreakSeconds)}
+                  </strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  {!isReviewMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOverviewOpen(false);
+                        onOpenReviewScreen();
+                      }}
+                      className="px-3 py-1.5 rounded-[2px] border border-[#00466e] text-[#00466e] dark:border-sky-400 dark:text-sky-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                    >
+                      Open Review Grid
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setOverviewOpen(false)}
+                    className="px-3.5 py-1.5 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white font-semibold cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Pause Overlay Modal */}
+      {isPaused && !isReviewMode && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Exam Paused"
+          className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-6"
+        >
+          <div className="max-w-md w-full rounded-[3px] border-2 border-[#00466e] bg-white dark:bg-[#131f30] overflow-hidden shadow-2xl">
+            <div className="px-4 py-2.5 bg-[#00466e] text-white text-sm font-bold text-center">
+              Examination Paused
+            </div>
+            <div className="p-6 text-center space-y-5">
+              <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                Your block timer is paused and the current item is concealed. Your answers,
+                highlights, and notes are saved locally.
+              </p>
+              <button
+                type="button"
+                onClick={onTogglePause}
+                className="inline-flex items-center gap-2 px-6 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <Play className="w-4 h-4" aria-hidden="true" />
+                Resume Block
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Official USMLE End Block Warning Modal (Red Header when Incomplete) */}
+      {confirmEndBlockOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirm End Block"
+          className="fixed inset-0 z-50 bg-slate-950/65 flex items-center justify-center p-4"
+        >
+          <div className="max-w-md w-full rounded-[3px] border border-slate-400 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl overflow-hidden">
+            {/* Classic USMLE Red Warning Header when unanswered items remain */}
+            <div
+              className={`px-4 py-2.5 text-white flex items-center justify-between ${
+                unansweredInBlock > 0 ? 'bg-[#cc0000]' : 'bg-[#00466e]'
+              }`}
+            >
+              <h2 className="text-sm font-bold">
+                {unansweredInBlock > 0
+                  ? 'Warning - This block is incomplete!'
+                  : `End Block ${session.currentBlockIndex + 1} of ${session.blocks.length}`}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setConfirmEndBlockOpen(false)}
+                aria-label="Close warning dialog"
+                className="w-5 h-5 flex items-center justify-center rounded-[2px] bg-white text-slate-900 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="p-6 text-center space-y-5">
+              <div className="space-y-1.5 text-sm text-slate-800 dark:text-slate-200 tabular-nums">
+                {unansweredInBlock > 0 ? (
+                  <p className="font-medium">
+                    Number of unanswered items in this block:{' '}
+                    <strong className="font-mono">{unansweredInBlock}</strong>
+                  </p>
+                ) : (
+                  <p className="font-medium">
+                    All {blockTotal} items in this block have been answered.
+                  </p>
+                )}
+                {markedInBlock > 0 && (
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
+                    Marked items remaining: <strong className="font-mono">{markedInBlock}</strong>
+                  </p>
+                )}
+                <p className="text-sm text-slate-700 dark:text-slate-300 pt-1">
+                  If you end this block you will not be able to return.
+                </p>
+              </div>
+
+              {/* Official USMLE Blue "End Block" + Amber-Brown "Remain in Block" Buttons */}
+              <div className="flex items-center justify-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfirmEndBlockOpen(false);
+                    onEndBlock();
+                  }}
+                  className="px-5 py-2 rounded-[2px] bg-[#0066a4] hover:bg-[#005285] text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  End Block
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmEndBlockOpen(false)}
+                  className="px-5 py-2 rounded-[2px] bg-[#b06800] hover:bg-[#935700] text-white text-xs font-bold transition-colors cursor-pointer"
+                >
+                  Remain in Block
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

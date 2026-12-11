@@ -1,0 +1,69 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --usmle-navy: #00466e;
+    --usmle-navy-hover: #00588a;
+    --usmle-navy-deep: #003452;
+    --usmle-action: #1a73b8;
+    --usmle-action-hover: #145e98;
+  }
+
+  html {
+    font-family: var(--font-sans);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Authentic USMLE bright yellow stem highlight */
+.nbme-highlight {
+  background-color: #ffff00;
+  color: #111827;
+  border-radius: 1px;
+  padding: 0 1px;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.nbme-highlight:hover {
+  background-color: #fde047;
+}
+
+.dark .nbme-highlight {
+  background-color: #ca8a04;
+  color: #ffffff;
+}
+
+.dark .nbme-highlight:hover {
+  background-color: #eab308;
+  color: #0f172a;
+}
+
+/* Subtle custom scrollbars for exam sidebar and lab drawer */
+.nbme-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.nbme-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nbme-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.35);
+  border-radius: 4px;
+}
+
+.nbme-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.55);
+}

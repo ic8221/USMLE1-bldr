@@ -1,0 +1,6 @@
+{
+  "name": "NBME Clinical Exam Portal",
+  "description": "Client-side NBME and USMLE-style medical exam portal with local question bank loading, configurable block structure, strict/overrun timers, shared break pool, persistent highlighting, lab values, and score review.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

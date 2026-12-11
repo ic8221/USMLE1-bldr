@@ -1,0 +1,358 @@
+import React, { useCallback } from 'react';
+import { HighlightRange } from '../types/exam';
+import {
+  addHighlightRange,
+  removeHighlightRange,
+  segmentTextWithHighlights,
+} from '../utils/highlightEngine';
+import { parseInlineFormatting, parseMarkdownBlocks } from '../utils/markdown';
+
+interface MarkdownRendererProps {
+  content: string;
+  enableHighlighting?: boolean;
+  highlights?: HighlightRange[];
+  onHighlightsChange?: (next: HighlightRange[]) => void;
+  className?: string;
+}
+
+/**
+ * Computes the character offset of (node, offset) within a container element
+ * by walking its text nodes in DOM order.
+ */
+function getCharacterOffsetWithin(
+  container: HTMLElement,
+  targetNode: Node,
+  targetOffset: number
+): number | null {
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let total = 0;
+  let current: Node | null = walker.nextNode();
+
+  while (current) {
+    if (current === targetNode) {
+      return total + targetOffset;
+    }
+    total += current.textContent?.length ?? 0;
+    current = walker.nextNode();
+  }
+
+  // Handle selection anchored on an element node rather than text node
+  if (targetNode === container) {
+    let offset = 0;
+    for (let i = 0; i < targetOffset && i < container.childNodes.length; i++) {
+      offset += container.childNodes[i].textContent?.length ?? 0;
+    }
+    return offset;
+  }
+
+  return null;
+}
+
+export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+  content,
+  enableHighlighting = false,
+  highlights = [],
+  onHighlightsChange,
+  className = '',
+}) => {
+  const blocks = parseMarkdownBlocks(content);
+
+  const handleRemoveHighlight = useCallback(
+    (range: HighlightRange, e: React.MouseEvent) => {
+      if (!enableHighlighting || !onHighlightsChange) return;
+      e.stopPropagation();
+      onHighlightsChange(removeHighlightRange(highlights, range));
+    },
+    [enableHighlighting, highlights, onHighlightsChange]
+  );
+
+  const handleMouseUp = useCallback(() => {
+    if (!enableHighlighting || !onHighlightsChange) return;
+    const selection = window.getSelection();
+    if (!selection || selection.isCollapsed || selection.rangeCount === 0) {
+      return;
+    }
+
+    const domRange = selection.getRangeAt(0);
+    const startEl =
+      domRange.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (domRange.startContainer as HTMLElement)
+        : domRange.startContainer.parentElement;
+    const endEl =
+      domRange.endContainer.nodeType === Node.ELEMENT_NODE
+        ? (domRange.endContainer as HTMLElement)
+        : domRange.endContainer.parentElement;
+
+    const startBlockEl = startEl?.closest<HTMLElement>('[data-hl-block]');
+    const endBlockEl = endEl?.closest<HTMLElement>('[data-hl-block]');
+
+    if (!startBlockEl || !endBlockEl) {
+      return;
+    }
+
+    // Single-block selection (most common)
+    if (startBlockEl === endBlockEl) {
+      const blockId = startBlockEl.dataset.hlBlock!;
+      const startOff = getCharacterOffsetWithin(
+        startBlockEl,
+        domRange.startContainer,
+        domRange.startOffset
+      );
+      const endOff = getCharacterOffsetWithin(
+        startBlockEl,
+        domRange.endContainer,
+        domRange.endOffset
+      );
+
+      if (startOff !== null && endOff !== null && endOff > startOff) {
+        const next = addHighlightRange(highlights, {
+          blockId,
+          start: startOff,
+          end: endOff,
+        });
+        onHighlightsChange(next);
+        selection.removeAllRanges();
+      }
+      return;
+    }
+
+    // Multi-block selection: highlight from startOff to end of first block, and 0 to endOff in last block
+    const startBlockId = startBlockEl.dataset.hlBlock!;
+    const endBlockId = endBlockEl.dataset.hlBlock!;
+    const startOff = getCharacterOffsetWithin(
+      startBlockEl,
+      domRange.startContainer,
+      domRange.startOffset
+    );
+    const endOff = getCharacterOffsetWithin(
+      endBlockEl,
+      domRange.endContainer,
+      domRange.endOffset
+    );
+    const startLen = startBlockEl.textContent?.length ?? 0;
+
+    let next = highlights;
+    if (startOff !== null && startLen > startOff) {
+      next = addHighlightRange(next, {
+        blockId: startBlockId,
+        start: startOff,
+        end: startLen,
+      });
+    }
+    if (endOff !== null && endOff > 0) {
+      next = addHighlightRange(next, {
+        blockId: endBlockId,
+        start: 0,
+        end: endOff,
+      });
+    }
+    if (next !== highlights) {
+      onHighlightsChange(next);
+      selection.removeAllRanges();
+    }
+  }, [enableHighlighting, highlights, onHighlightsChange]);
+
+  const renderTextWithFormattingAndHighlights = (
+    rawText: string,
+    blockId: string
+  ) => {
+    const tokens = parseInlineFormatting(rawText);
+
+    if (!enableHighlighting) {
+      return tokens.map((tok, idx) => {
+        if (tok.bold) {
+          return (
+            <strong key={idx} className="font-semibold">
+              {tok.text}
+            </strong>
+          );
+        }
+        if (tok.italic) {
+          return (
+            <em key={idx} className="italic">
+              {tok.text}
+            </em>
+          );
+        }
+        return <React.Fragment key={idx}>{tok.text}</React.Fragment>;
+      });
+    }
+
+    // Flatten formatted tokens while tracking character offsets so highlight ranges align 1:1 with DOM textContent
+    let cursor = 0;
+    return tokens.map((tok, tokIdx) => {
+      const tokStart = cursor;
+      const tokEnd = cursor + tok.text.length;
+      cursor = tokEnd;
+
+      const localRanges: HighlightRange[] = highlights
+        .filter(
+          (r) =>
+            r.blockId === blockId && r.end > tokStart && r.start < tokEnd
+        )
+        .map((r) => ({
+          blockId: r.blockId,
+          start: Math.max(0, r.start - tokStart),
+          end: Math.min(tok.text.length, r.end - tokStart),
+        }));
+
+      const originalMap = new Map<string, HighlightRange>();
+      for (const r of highlights) {
+        if (r.blockId === blockId && r.end > tokStart && r.start < tokEnd) {
+          const k = `${Math.max(0, r.start - tokStart)}-${Math.min(
+            tok.text.length,
+            r.end - tokStart
+          )}`;
+          originalMap.set(k, r);
+        }
+      }
+
+      const segments = segmentTextWithHighlights(tok.text, localRanges, blockId);
+      const renderedSegments = segments.map((seg, segIdx) => {
+        if (seg.highlighted && seg.range) {
+          const origRange =
+            originalMap.get(`${seg.range.start}-${seg.range.end}`) ?? {
+              blockId,
+              start: seg.range.start + tokStart,
+              end: seg.range.end + tokStart,
+            };
+          return (
+            <mark
+              key={segIdx}
+              className="nbme-highlight"
+              title="Click to remove highlight"
+              onClick={(e) => handleRemoveHighlight(origRange, e)}
+            >
+              {seg.text}
+            </mark>
+          );
+        }
+        return <React.Fragment key={segIdx}>{seg.text}</React.Fragment>;
+      });
+
+      if (tok.bold) {
+        return (
+          <strong key={tokIdx} className="font-semibold">
+            {renderedSegments}
+          </strong>
+        );
+      }
+      if (tok.italic) {
+        return (
+          <em key={tokIdx} className="italic">
+            {renderedSegments}
+          </em>
+        );
+      }
+      return <React.Fragment key={tokIdx}>{renderedSegments}</React.Fragment>;
+    });
+  };
+
+  return (
+    <div
+      onMouseUp={enableHighlighting ? handleMouseUp : undefined}
+      className={`space-y-4 leading-relaxed ${className}`}
+    >
+      {blocks.map((block) => {
+        if (block.type === 'paragraph') {
+          return (
+            <p
+              key={block.id}
+              data-hl-block={enableHighlighting ? block.id : undefined}
+              className="text-slate-900 dark:text-slate-100"
+            >
+              {renderTextWithFormattingAndHighlights(block.text, block.id)}
+            </p>
+          );
+        }
+
+        if (block.type === 'heading') {
+          return (
+            <h4
+              key={block.id}
+              data-hl-block={enableHighlighting ? block.id : undefined}
+              className="font-semibold text-slate-900 dark:text-slate-50 pt-1"
+            >
+              {renderTextWithFormattingAndHighlights(block.text, block.id)}
+            </h4>
+          );
+        }
+
+        if (block.type === 'list') {
+          const ListTag = block.ordered ? 'ol' : 'ul';
+          return (
+            <ListTag
+              key={block.id}
+              className={`space-y-1.5 pl-6 text-slate-900 dark:text-slate-100 ${
+                block.ordered ? 'list-decimal' : 'list-disc'
+              }`}
+            >
+              {block.items.map((item, idx) => {
+                const itemId = `${block.id}-i${idx}`;
+                return (
+                  <li
+                    key={itemId}
+                    data-hl-block={enableHighlighting ? itemId : undefined}
+                  >
+                    {renderTextWithFormattingAndHighlights(item, itemId)}
+                  </li>
+                );
+              })}
+            </ListTag>
+          );
+        }
+
+        if (block.type === 'table') {
+          return (
+            <div
+              key={block.id}
+              className="my-4 overflow-x-auto border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900/70"
+            >
+              <table className="w-full border-collapse text-left tabular-nums text-[0.92em]">
+                <thead>
+                  <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700">
+                    {block.headers.map((header, hIdx) => {
+                      const cellId = `${block.id}-h${hIdx}`;
+                      return (
+                        <th
+                          key={cellId}
+                          data-hl-block={enableHighlighting ? cellId : undefined}
+                          className="px-3.5 py-2 font-semibold text-slate-800 dark:text-slate-100 border-r last:border-r-0 border-slate-200 dark:border-slate-700"
+                        >
+                          {renderTextWithFormattingAndHighlights(header, cellId)}
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.map((row, rIdx) => (
+                    <tr
+                      key={`${block.id}-r${rIdx}`}
+                      className="border-b last:border-b-0 border-slate-200 dark:border-slate-800 odd:bg-white even:bg-slate-50/70 dark:odd:bg-slate-900/40 dark:even:bg-slate-800/30"
+                    >
+                      {row.map((cell, cIdx) => {
+                        const cellId = `${block.id}-r${rIdx}-c${cIdx}`;
+                        return (
+                          <td
+                            key={cellId}
+                            data-hl-block={enableHighlighting ? cellId : undefined}
+                            className="px-3.5 py-2 text-slate-800 dark:text-slate-200 border-r last:border-r-0 border-slate-200 dark:border-slate-800"
+                          >
+                            {renderTextWithFormattingAndHighlights(cell, cellId)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+
+        return null;
+      })}
+    </div>
+  );
+};

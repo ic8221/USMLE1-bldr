@@ -1,0 +1,156 @@
+export interface ManifestEntry {
+  exam_id: string;
+  file: string;
+  count: number;
+  title?: string;
+}
+
+export interface QuestionChoice {
+  letter: string;
+  text: string;
+}
+
+export interface QuestionImage {
+  file: string;
+  label: string;
+}
+
+export interface Question {
+  id: string;
+  exam_id: string;
+  page?: number;
+  section_number: number;
+  item_number: number;
+  stem: string;
+  choices: QuestionChoice[];
+  correct_answer: string;
+  explanation: string;
+  educational_objective: string;
+  images?: QuestionImage[];
+  /** Optional explicit categorization metadata supported in local nbme_bank JSON */
+  category?: string;
+  discipline?: string;
+  subject?: string;
+  system?: string;
+  topic?: string;
+}
+
+export interface LoadedExam {
+  exam_id: string;
+  title: string;
+  source: 'demo' | 'local';
+  questions: Question[];
+  sections: number[];
+}
+
+export type ExamMode = 'timed' | 'tutor';
+export type TimerMode = 'strict' | 'overrun';
+
+export interface ExamConfig {
+  selectedSection: number | 'all';
+  questionsPerBlock: number;
+  totalBlocks: number;
+  timePerBlockSeconds: number;
+  examMode: ExamMode;
+  timerMode: TimerMode;
+  totalBreakPoolSeconds: number;
+}
+
+export interface HighlightRange {
+  blockId: string;
+  start: number;
+  end: number;
+}
+
+export interface BlockState {
+  blockIndex: number; // 0-based
+  questionIds: string[];
+  allocatedSeconds: number;
+  remainingSeconds: number;
+  elapsedSeconds: number;
+  overtimeSeconds: number;
+  status: 'not_started' | 'in_progress' | 'completed';
+  lockedByTimer: boolean;
+  completedAt?: number;
+}
+
+export type SessionPhase = 'exam' | 'break' | 'summary' | 'review';
+
+export interface ExamSessionState {
+  examId: string;
+  config: ExamConfig;
+  phase: SessionPhase;
+  currentBlockIndex: number;
+  currentItemIndex: number; // index within current block
+  blocks: BlockState[];
+  answers: Record<string, string>; // question.id -> chosen letter
+  marked: Record<string, boolean>; // question.id -> flagged
+  strikethroughs: Record<string, string[]>; // question.id -> letters struck out
+  highlights: Record<string, HighlightRange[]>; // question.id -> ranges
+  checkedQuestions: Record<string, boolean>; // tutor mode revealed questions
+  questionNotes?: Record<string, string>; // per-question notes (drives USMLE sidebar pencil icon)
+  remainingBreakSeconds: number;
+  breakOvertimeSeconds: number;
+  breakRunning: boolean;
+  startedAt: number;
+  updatedAt: number;
+  completedAt?: number;
+}
+
+export interface UIPreferences {
+  darkMode: boolean;
+  textScale: number; // 100, 125, 150, 200
+  showStrikeoutButton: boolean;
+}
+
+export interface ExamProgressBadge {
+  status: 'not_started' | 'in_progress' | 'completed';
+  answeredCount: number;
+  totalCount: number;
+  currentBlockIndex: number;
+  totalBlocks: number;
+  scorePercent?: number;
+  phase?: SessionPhase;
+}
+
+export interface AnalyticsItemRecord {
+  questionId: string;
+  blockIndex: number;
+  itemIndex: number;
+  sectionNumber: number;
+  itemNumber: number;
+  discipline: string;
+  system: string;
+  topic?: string;
+  userAnswer?: string;
+  correctAnswer: string;
+  isAnswered: boolean;
+  isCorrect: boolean;
+  blockCompleted: boolean;
+  stemPreview: string;
+  educationalObjective: string;
+}
+
+export interface AnalyticsBlockRecord {
+  blockIndex: number;
+  status: BlockState['status'];
+  totalQuestions: number;
+  answered: number;
+  correct: number;
+  incorrect: number;
+  elapsedSeconds: number;
+  overtimeSeconds: number;
+  completedAt?: number;
+}
+
+export interface CompletedAttemptRecord {
+  attemptId: string; // `${examId}:${startedAt}`
+  examId: string;
+  examTitle: string;
+  startedAt: number;
+  updatedAt: number;
+  completedAt?: number;
+  examMode: ExamMode;
+  blocks: AnalyticsBlockRecord[];
+  items: AnalyticsItemRecord[];
+}
