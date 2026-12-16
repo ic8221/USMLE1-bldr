@@ -24,6 +24,13 @@ import {
   parseAndValidateBackup,
 } from './utils/backupEngine';
 import {
+  describeUpdate,
+  diffExamVersions,
+  hasChanges,
+  reconcileSession,
+  rescoreAttempt,
+} from './utils/bankUpdate';
+import {
   completeCurrentBlock,
   computeProgressBadge,
   createDefaultExamConfig,
@@ -99,6 +106,8 @@ export default function App() {
   const [summaryTab, setSummaryTab] = useState<'report' | 'items'>('report');
 
   const objectUrlsRef = useRef<string[]>([]);
+  const examsRef = useRef<LoadedExam[]>([]);
+  examsRef.current = exams;
   const isInBlockReviewRef = useRef(false);
   isInBlockReviewRef.current =
     route.view === 'session' && route.subView === 'in_block_review';
@@ -385,6 +394,45 @@ export default function App() {
           await saveExamToLocalVault(LOCAL_SCOPE, rawExam, examBlobs);
         }
 
+        // Updated bank: keep progress (sessions and history are keyed by
+        // exam id + question id), repair what no longer fits, re-score keys.
+        const updateLines: string[] = [];
+        let history = loadAnalyticsHistory(LOCAL_SCOPE);
+        let historyChanged = false;
+        for (const newExam of parsed.exams) {
+          const oldExam = examsRef.current.find((e) => e.exam_id === newExam.exam_id);
+          const saved = loadExamSession(newExam.exam_id, LOCAL_SCOPE);
+          const hasHistory = history.some((r) => r.examId === newExam.exam_id);
+          if (!oldExam && !saved && !hasHistory) continue;
+
+          const diff = oldExam ? diffExamVersions(oldExam, newExam) : null;
+          let repair: { droppedQuestions: number; clearedAnswers: number } | undefined;
+          if (saved) {
+            const fixed = reconcileSession(saved, newExam);
+            repair = fixed;
+            if (fixed.session !== saved) {
+              saveExamSession(fixed.session, LOCAL_SCOPE);
+              setActiveSession((prev) =>
+                prev && prev.examId === newExam.exam_id ? fixed.session : prev
+              );
+            }
+          }
+          let rescored = 0;
+          if (hasHistory && (!diff || hasChanges(diff))) {
+            history = history.map((r) => {
+              if (r.examId !== newExam.exam_id) return r;
+              rescored++;
+              return rescoreAttempt(r, newExam);
+            });
+            historyChanged = true;
+          }
+          const repaired = Boolean(repair && (repair.droppedQuestions || repair.clearedAnswers));
+          if (diff && (hasChanges(diff) || repaired)) {
+            updateLines.push(describeUpdate(newExam.title, diff, repair, rescored));
+          }
+        }
+        if (historyChanged) replaceAnalyticsHistory(history, LOCAL_SCOPE);
+
         await refreshExamsFromVault();
         setProgressVersion((v) => v + 1);
 
@@ -402,7 +450,9 @@ export default function App() {
         setFolderNotice(
           `Saved ${parsed.rawExams.length} exam${
             parsed.rawExams.length === 1 ? '' : 's'
-          } (${totalItems} items, ${imageFileByLowerPath.size} clinical images) to your browser vault—they will stay loaded after closing the tab or restarting.${warningSuffix}`
+          } (${totalItems} items, ${imageFileByLowerPath.size} clinical images) to your browser vault—they will stay loaded after closing the tab or restarting. Your saved progress was kept.${
+            updateLines.length ? ` Updates: ${updateLines.join(' · ')}.` : ''
+          }${warningSuffix}`
         );
       } catch (err) {
         setFolderError(
