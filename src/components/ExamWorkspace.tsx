@@ -92,7 +92,7 @@ const ClinicalFigureCard: React.FC<{
     .join(' ');
 
   return (
-    <figure className="border border-slate-300 dark:border-slate-700 border-t-2 border-t-[#00466e] dark:border-t-sky-500 rounded-[2px] overflow-hidden bg-white dark:bg-[#131f30] shadow-sm flex flex-col">
+    <figure className="border border-slate-300 dark:border-slate-700 border-t-2 border-t-[#1c4872] dark:border-t-sky-500 rounded-[2px] overflow-hidden bg-white dark:bg-[#131f30] shadow-sm flex flex-col">
       <div className="flex items-stretch min-h-[220px]">
         {/* Official USMLE Left Vertical Image Toolbar: Invert / Contrast / Zoom */}
         <div className="w-[58px] shrink-0 border-r border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 flex flex-col items-center justify-center gap-2 py-2 px-1">
@@ -102,7 +102,7 @@ const ClinicalFigureCard: React.FC<{
             aria-pressed={inverted}
             className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
               inverted
-                ? 'bg-[#00466e] text-white'
+                ? 'bg-[#1c4872] text-white'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
             }`}
           >
@@ -116,7 +116,7 @@ const ClinicalFigureCard: React.FC<{
             aria-pressed={highContrast}
             className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
               highContrast
-                ? 'bg-[#00466e] text-white'
+                ? 'bg-[#1c4872] text-white'
                 : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
             }`}
           >
@@ -146,7 +146,7 @@ const ClinicalFigureCard: React.FC<{
           <button
             type="button"
             onClick={onOpen}
-            className="flex-1 bg-black flex items-center justify-center overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00466e]"
+            className="flex-1 bg-black flex items-center justify-center overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c4872]"
             aria-label={`Zoom image: ${image.label}`}
           >
             <img
@@ -361,7 +361,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
     currentAnswer.toUpperCase() === question.correct_answer.toUpperCase();
 
   return (
-    <div className="h-screen flex overflow-hidden bg-white dark:bg-[#0d1520] text-slate-900 dark:text-slate-100">
+    <div className="nbme-exam h-screen flex overflow-hidden bg-white dark:bg-[#0d1520] text-slate-900 dark:text-slate-100">
       {/* OFFICIAL USMLE LEFT "QUESTION STATUS" SIDEBAR (full height on desktop) */}
       <nav
         aria-label="Question Status Navigation"
@@ -373,7 +373,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
       >
         {/* Top "Question Status" Header Cell aligned with Top Navy Bar */}
         <div className="h-[60px] shrink-0 px-1.5 flex items-center justify-center text-center border-b border-[#8d9aa7] dark:border-slate-700 bg-white dark:bg-[#111c2b]">
-          <span className="text-[12px] font-bold leading-tight text-slate-900 dark:text-slate-100">
+          <span className="text-[14px] font-bold leading-tight text-slate-900 dark:text-slate-100">
             Question
             <br />
             Status
@@ -407,12 +407,12 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 aria-label={`Item ${idx + 1}${isItemMarked ? ', Marked' : ''}${
                   hasItemNote ? ', Has Note' : ''
                 }${userAns ? `, Answered ${userAns}` : ', Unanswered'}`}
-                className={`w-full h-[27px] px-1.5 grid grid-cols-[14px_1fr_24px] items-center text-[12px] font-mono tabular-nums border-b border-slate-300/60 dark:border-slate-800 transition-colors cursor-pointer ${
+                className={`w-full h-[21px] px-1.5 grid grid-cols-[14px_1fr_24px] items-center text-[15px] tabular-nums dark:border-slate-800 transition-colors cursor-pointer ${
                   isCurrent
-                    ? 'bg-[#00466e] text-white font-bold'
+                    ? 'bg-[#1c4872] text-white'
                     : idx % 2 === 0
                     ? 'bg-white dark:bg-[#111c2b] text-slate-900 dark:text-slate-200 hover:bg-[#e3edf5] dark:hover:bg-slate-800'
-                    : 'bg-[#d8d8d8] dark:bg-[#182538] text-slate-900 dark:text-slate-200 hover:bg-[#cddbe7] dark:hover:bg-slate-800'
+                    : 'bg-[#d3d3d3] dark:bg-[#182538] text-slate-900 dark:text-slate-200 hover:bg-[#cddbe7] dark:hover:bg-slate-800'
                 }`}
               >
                 {/* Left slot: Unanswered black dot OR Review check/X */}
@@ -490,8 +490,8 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
       {/* RIGHT SHELL: TOP BAR + MAIN WORKSPACE + BOTTOM BAR */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* TOP USMLE TEAL-NAVY BAR (#00466e) */}
-        <header className="h-[60px] shrink-0 bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452] px-2.5 sm:px-3.5 flex items-center justify-between gap-2">
+        {/* TOP USMLE TEAL-NAVY BAR (#1c4872) */}
+        <header className="h-[60px] shrink-0 bg-[#1c4872] dark:bg-[#082c45] text-white border-b border-[#143a5e] px-2.5 sm:px-3.5 flex items-center justify-between gap-2">
           {/* Left: Mobile Sidebar Toggle + Item/Block Info Box + Exam Title */}
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -510,21 +510,18 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               title="Click to view Exam Overview"
               className="px-2.5 py-1 border border-white/75 hover:bg-white/10 transition-colors text-center leading-tight shrink-0 cursor-pointer tabular-nums"
             >
-              <div className="text-[11px] font-semibold whitespace-nowrap">
+              <div className="text-[15px] whitespace-nowrap">
                 Item: {session.currentItemIndex + 1} of {blockTotal}
               </div>
-              <div className="text-[11px] text-white/90 whitespace-nowrap">
+              <div className="text-[15px] whitespace-nowrap">
                 Block: {session.currentBlockIndex + 1} of {session.blocks.length}
               </div>
             </button>
 
-            <div className="hidden xl:flex flex-col justify-end min-w-0">
-              <span className="text-[13px] font-medium text-white/95 truncate max-w-[260px]">
+            <div className="hidden lg:flex flex-col justify-end self-end pb-0.5 min-w-0">
+              <span className="text-[16px] text-white truncate max-w-[300px]">
                 {exam.title}
                 {isReviewMode ? ' (Review)' : ''}
-              </span>
-              <span className="text-[10px] text-sky-200/90 tabular-nums">
-                Section {question.section_number}
               </span>
             </div>
           </div>
@@ -537,13 +534,13 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               onClick={() => onNavigateItem(session.currentItemIndex - 1)}
               className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed transition-opacity cursor-pointer"
             >
-              <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center shadow-xs">
+              <span className="w-7 h-7 rounded-full bg-white text-[#1c4872] flex items-center justify-center shadow-xs">
                 <ArrowLeft className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
               </span>
-              <span className="text-[11px] font-medium leading-none">Previous</span>
+              <span className="text-[14px] leading-none">Previous</span>
             </button>
 
-            <span className="text-xs font-mono font-semibold tabular-nums text-white/95 whitespace-nowrap">
+            <span className="text-[16px] tabular-nums text-white whitespace-nowrap">
               {session.currentItemIndex + 1} / {blockTotal}
             </span>
 
@@ -553,10 +550,10 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               onClick={() => onNavigateItem(session.currentItemIndex + 1)}
               className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 disabled:opacity-35 disabled:cursor-not-allowed transition-opacity cursor-pointer"
             >
-              <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center shadow-xs">
+              <span className="w-7 h-7 rounded-full bg-white text-[#1c4872] flex items-center justify-center shadow-xs">
                 <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" aria-hidden="true" />
               </span>
-              <span className="text-[11px] font-medium leading-none">Next</span>
+              <span className="text-[14px] leading-none">Next</span>
             </button>
           </div>
 
@@ -571,15 +568,15 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
             >
               <span
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                className={`w-8 h-7 rounded-[3px] flex items-center justify-center transition-colors ${
                   rightDrawer === 'labs'
-                    ? 'bg-[#f2ca52] text-[#003452]'
-                    : 'bg-white text-[#00466e]'
+                    ? 'bg-[#f2ca52] text-[#143a5e]'
+                    : 'bg-white text-black'
                 }`}
               >
-                <FlaskConical className="w-3.5 h-3.5" aria-hidden="true" />
+                <FlaskConical className="w-[18px] h-[18px] stroke-[2.25]" aria-hidden="true" />
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+              <span className="text-[11px] sm:text-[14px] leading-none whitespace-nowrap">
                 Lab Values
               </span>
             </button>
@@ -593,15 +590,15 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
             >
               <span
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                className={`w-8 h-7 rounded-[3px] flex items-center justify-center transition-colors ${
                   rightDrawer === 'notes'
-                    ? 'bg-[#f2ca52] text-[#003452]'
-                    : 'bg-white text-[#00466e]'
+                    ? 'bg-[#f2ca52] text-[#143a5e]'
+                    : 'bg-white text-black'
                 }`}
               >
-                <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+                <Pencil className="w-[18px] h-[18px] stroke-[2.25]" aria-hidden="true" />
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+              <span className="text-[11px] sm:text-[14px] leading-none whitespace-nowrap">
                 Notes
               </span>
             </button>
@@ -613,15 +610,15 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
             >
               <span
-                className={`w-7 h-6 rounded-[2px] flex items-center justify-center transition-colors ${
+                className={`w-8 h-7 rounded-[3px] flex items-center justify-center transition-colors ${
                   calculatorOpen
-                    ? 'bg-[#f2ca52] text-[#003452]'
-                    : 'bg-white text-[#00466e]'
+                    ? 'bg-[#f2ca52] text-[#143a5e]'
+                    : 'bg-white text-black'
                 }`}
               >
-                <Calculator className="w-3.5 h-3.5" aria-hidden="true" />
+                <Calculator className="w-[18px] h-[18px] stroke-[2.25]" aria-hidden="true" />
               </span>
-              <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+              <span className="text-[11px] sm:text-[14px] leading-none whitespace-nowrap">
                 Calculator
               </span>
             </button>
@@ -636,16 +633,16 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
               >
                 <span
-                  className={`px-1.5 h-6 rounded-[2px] flex items-center gap-0.5 transition-colors ${
+                  className={`px-1.5 h-7 rounded-[3px] flex items-center gap-0.5 transition-colors ${
                     settingsOpen
-                      ? 'bg-[#f2ca52] text-[#003452]'
-                      : 'bg-white text-[#00466e]'
+                      ? 'bg-[#f2ca52] text-[#143a5e]'
+                      : 'bg-white text-black'
                   }`}
                 >
-                  <Settings className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Settings className="w-[18px] h-[18px] stroke-[2.25]" aria-hidden="true" />
                   <ChevronDown className="w-3 h-3" aria-hidden="true" />
                 </span>
-                <span className="text-[10px] sm:text-[11px] font-medium leading-none whitespace-nowrap">
+                <span className="text-[11px] sm:text-[14px] leading-none whitespace-nowrap">
                   Settings
                 </span>
               </button>
@@ -658,7 +655,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 >
                   {/* Resize Text */}
                   <div className="p-3 space-y-2">
-                    <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                    <div className="text-xs font-bold text-[#1c4872] dark:text-sky-300">
                       Resize Text
                     </div>
                     <div className="grid grid-cols-4 gap-1">
@@ -669,7 +666,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                           onClick={() => onChangeTextScale(scale)}
                           className={`py-1.5 text-xs font-mono font-semibold rounded-[2px] border transition-colors cursor-pointer ${
                             textScale === scale
-                              ? 'border-[#00466e] bg-[#00466e] text-white'
+                              ? 'border-[#1c4872] bg-[#1c4872] text-white'
                               : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200'
                           }`}
                         >
@@ -681,7 +678,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
                   {/* Color Theme */}
                   <div className="p-3 space-y-2">
-                    <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                    <div className="text-xs font-bold text-[#1c4872] dark:text-sky-300">
                       Color Theme
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
@@ -692,7 +689,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                         }}
                         className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
                           !darkMode
-                            ? 'border-[#00466e] bg-[#00466e] text-white'
+                            ? 'border-[#1c4872] bg-[#1c4872] text-white'
                             : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -705,7 +702,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                         }}
                         className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
                           darkMode
-                            ? 'border-sky-400 bg-[#00466e] text-white'
+                            ? 'border-sky-400 bg-[#1c4872] text-white'
                             : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                         }`}
                       >
@@ -717,7 +714,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   {/* Testing mode: switchable mid-exam */}
                   {!isReviewMode && (onChangeExamMode || onChangeTimerMode) && (
                     <div className="p-3 space-y-2" data-testid="testing-mode-settings">
-                      <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                      <div className="text-xs font-bold text-[#1c4872] dark:text-sky-300">
                         Testing Mode
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
@@ -728,7 +725,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                             onClick={() => onChangeExamMode?.(m)}
                             className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
                               session.config.examMode === m
-                                ? 'border-[#00466e] bg-[#00466e] text-white'
+                                ? 'border-[#1c4872] bg-[#1c4872] text-white'
                                 : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                             }`}
                           >
@@ -749,7 +746,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                                 onClick={() => onChangeTimerMode?.(m)}
                                 className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
                                   session.config.timerMode === m
-                                    ? 'border-[#00466e] bg-[#00466e] text-white'
+                                    ? 'border-[#1c4872] bg-[#1c4872] text-white'
                                     : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
                                 }`}
                               >
@@ -790,7 +787,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                       className="w-full px-2.5 py-2 rounded-[2px] text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                     >
                       <span>{showStrikeoutButton ? 'Hide Strikeout (ab)' : 'Show Strikeout (ab)'}</span>
-                      <span className="font-mono text-[11px] text-[#00466e] dark:text-sky-300">
+                      <span className="font-mono text-[11px] text-[#1c4872] dark:text-sky-300">
                         {showStrikeoutButton ? 'Shown' : 'Hidden'}
                       </span>
                     </button>
@@ -828,23 +825,23 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
             className="flex-1 overflow-y-auto nbme-scroll bg-white dark:bg-[#0d1520]"
           >
             <div
-              className="max-w-[880px] px-6 sm:px-10 py-5 space-y-5"
+              className="max-w-[1400px] px-6 sm:px-9 py-5 space-y-5"
               style={{ fontSize: `${textScale}%` }}
             >
               {/* Top Row inside Content Area: Official USMLE "[ ] [Red Flag] Mark Question" */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-slate-800 dark:text-slate-200 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-1 text-[16px] text-black dark:text-slate-200 cursor-pointer select-none">
                   <input
                     type="checkbox"
                     checked={isMarked}
                     onChange={() => onToggleMark(question.id)}
-                    className="w-3.5 h-3.5 accent-[#00466e] cursor-pointer"
+                    className="w-3.5 h-3.5 accent-[#1c4872] cursor-pointer"
                   />
                   <Flag
                     className={`w-3.5 h-3.5 ${
                       isMarked
-                        ? 'text-red-600 fill-red-600 dark:text-red-400 dark:fill-red-400'
-                        : 'text-red-600/80 dark:text-red-400/80'
+                        ? 'text-red-700 fill-red-600 dark:text-red-400 dark:fill-red-400'
+                        : 'text-red-700 fill-red-600 dark:text-red-400 dark:fill-red-400'
                     }`}
                     aria-hidden="true"
                   />
@@ -925,7 +922,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               )}
 
               {/* Question Stem (with Markdown Tables & Persistent Yellow Highlighting) */}
-              <div data-testid="question-stem" className="leading-[1.65]">
+              <div data-testid="question-stem" className="leading-[1.3] text-black dark:text-slate-100">
                 <MarkdownRenderer
                   content={question.stem}
                   enableHighlighting
@@ -935,9 +932,9 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               </div>
 
               {/* Official USMLE Single Bordered Answer Choices Box */}
-              <fieldset className="max-w-2xl border border-[#00466e] border-b-[3px] border-b-[#00466e] dark:border-sky-600 dark:border-b-sky-500 bg-white dark:bg-[#111c2b]">
+              <fieldset className="w-fit min-w-[260px] max-w-full border border-[#1c4872] border-b-[7px] border-b-[#1c4872] dark:border-sky-600 dark:border-b-sky-500 bg-white dark:bg-[#111c2b] pt-2 pb-3">
                 <legend className="sr-only">Answer choices</legend>
-                <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                <div>
                   {question.choices.map((choice) => {
                     const isSelected = currentAnswer === choice.letter;
                     const isStruck = struckLetters.includes(choice.letter);
@@ -946,7 +943,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                       question.correct_answer.toUpperCase();
 
                     let rowBg =
-                      'hover:bg-[#f2f7fb] dark:hover:bg-slate-800/50';
+                      'dark:hover:bg-slate-800/50';
                     if (showExplanation) {
                       if (isCorrectChoice) {
                         rowBg = 'bg-emerald-50 dark:bg-emerald-950/40';
@@ -954,7 +951,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                         rowBg = 'bg-red-50 dark:bg-red-950/40';
                       }
                     } else if (isSelected) {
-                      rowBg = 'bg-[#edf4fa] dark:bg-[#173049]';
+                      rowBg = 'dark:bg-[#173049]';
                     }
 
                     return (
@@ -964,9 +961,9 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                           e.preventDefault();
                           onToggleStrikethrough(question.id, choice.letter);
                         }}
-                        className={`group flex items-start gap-2.5 px-3.5 py-2.5 transition-colors ${rowBg}`}
+                        className={`group flex items-start gap-6 pl-1.5 pr-1 py-1.5 transition-colors ${rowBg}`}
                       >
-                        <label className="flex-1 flex items-start gap-2.5 cursor-pointer">
+                        <label className="flex-1 flex items-start gap-1 cursor-pointer">
                           <input
                             type="radio"
                             name={`q-${question.id}`}
@@ -976,7 +973,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                             onChange={() =>
                               onSelectAnswer(question.id, choice.letter)
                             }
-                            className="mt-1 w-3.5 h-3.5 accent-[#00466e] dark:accent-sky-400 shrink-0 cursor-pointer disabled:cursor-default"
+                            className="mt-1 w-3.5 h-3.5 accent-[#1c4872] dark:accent-sky-400 shrink-0 cursor-pointer disabled:cursor-default"
                           />
                           <span
                             className={`flex-1 leading-snug ${
@@ -985,7 +982,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                                 : 'text-slate-900 dark:text-slate-100'
                             }`}
                           >
-                            <span className="font-semibold mr-1.5">
+                            <span className="mr-1">
                               {choice.letter}.
                             </span>
                             <span>{choice.text}</span>
@@ -1017,9 +1014,9 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                               } choice ${choice.letter}`}
                               aria-pressed={isStruck}
                               title="Cross out choice (or right-click)"
-                              className={`px-1.5 py-0.5 rounded-[2px] text-[11px] font-serif leading-none line-through transition-colors cursor-pointer ${
+                              className={`px-1 py-0.5 rounded-[2px] text-[14px] leading-none line-through transition-colors cursor-pointer ${
                                 isStruck
-                                  ? 'bg-[#00466e] text-white'
+                                  ? 'bg-[#1c4872] text-white'
                                   : 'text-slate-500 hover:text-slate-900 hover:bg-slate-200/80 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-700'
                               }`}
                             >
@@ -1039,7 +1036,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => onNavigateItem(session.currentItemIndex + 1)}
-                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    className="nbme-proceed px-2 py-1 rounded-[4px] border-2 border-[#a7a7a7] bg-[#3375c1] hover:bg-[#2a64a8] text-white text-[14px] transition-colors cursor-pointer"
                   >
                     Proceed to Next Item
                   </button>
@@ -1047,7 +1044,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={onReturnToSummary}
-                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    className="nbme-proceed px-2 py-1 rounded-[4px] border-2 border-[#a7a7a7] bg-[#3375c1] hover:bg-[#2a64a8] text-white text-[14px] transition-colors cursor-pointer"
                   >
                     Return to {summaryLabel}
                   </button>
@@ -1055,7 +1052,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={onOpenReviewScreen}
-                    className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    className="nbme-proceed px-2 py-1 rounded-[4px] border-2 border-[#a7a7a7] bg-[#3375c1] hover:bg-[#2a64a8] text-white text-[14px] transition-colors cursor-pointer"
                   >
                     Review Block Items
                   </button>
@@ -1067,7 +1064,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     <button
                       type="button"
                       onClick={() => onCheckTutorAnswer(question.id)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white text-xs font-semibold transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#1c4872] hover:bg-[#24598b] text-white text-xs font-semibold transition-colors cursor-pointer"
                     >
                       <BookOpenCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       Check Answer
@@ -1153,8 +1150,8 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
                   {/* Distinct Shaded Educational Objective Box */}
                   {question.educational_objective && (
-                    <div className="p-5 rounded-[2px] border border-[#00466e]/25 dark:border-sky-500/30 bg-[#eef5fa] dark:bg-[#132338] space-y-1.5">
-                      <h3 className="text-xs font-bold tracking-wide text-[#00466e] dark:text-sky-300">
+                    <div className="p-5 rounded-[2px] border border-[#1c4872]/25 dark:border-sky-500/30 bg-[#eef5fa] dark:bg-[#132338] space-y-1.5">
+                      <h3 className="text-xs font-bold tracking-wide text-[#1c4872] dark:text-sky-300">
                         Educational Objective
                       </h3>
                       <p className="text-[0.95em] leading-relaxed text-slate-800 dark:text-slate-100">
@@ -1184,13 +1181,13 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
           />
         </div>
 
-        {/* BOTTOM USMLE TEAL-NAVY BAR (#00466e) */}
-        <footer className="h-[54px] shrink-0 bg-[#00466e] dark:bg-[#082c45] text-white border-t border-[#003452] px-3 sm:px-4 flex items-center justify-between gap-3">
+        {/* BOTTOM USMLE TEAL-NAVY BAR (#1c4872) */}
+        <footer className="h-[54px] shrink-0 bg-[#1c4872] dark:bg-[#082c45] text-white border-t border-[#143a5e] px-3 sm:px-4 flex items-center justify-between gap-3">
           {/* Left: Official USMLE White-Bordered Timer Info Panel */}
           {!isReviewMode ? (
             <div
               data-testid="exam-timer"
-              className={`px-2.5 py-1 border text-[11px] font-mono leading-snug tabular-nums shrink-0 ${
+              className={`px-2.5 py-0.5 border text-[16px] leading-[1.25] tabular-nums shrink-0 ${
                 isOvertime
                   ? 'border-red-300 bg-red-700/90 text-white'
                   : isLowTime
@@ -1198,7 +1195,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   : 'border-white/75 text-white'
               }`}
             >
-              <div className="whitespace-nowrap font-semibold">
+              <div className="whitespace-nowrap">
                 {isTimed ? (
                   isOvertime ? (
                     <>Block Overtime: {formatOvertime(currentBlock.overtimeSeconds)}</>
@@ -1209,7 +1206,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   <>Block Time Elapsed: {formatTime(currentBlock.elapsedSeconds)}</>
                 )}
               </div>
-              <div className="whitespace-nowrap text-white/85">
+              <div className="whitespace-nowrap">
                 Day Time Remaining: {formatTime(dayTimeRemainingSeconds)}
               </div>
             </div>
@@ -1227,10 +1224,10 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 onClick={onTogglePause}
                 className="flex flex-col items-center gap-0.5 text-white hover:opacity-90 transition-opacity cursor-pointer"
               >
-                <span className="w-6 h-6 rounded-full bg-white text-[#00466e] flex items-center justify-center">
+                <span className="w-6 h-6 rounded-full bg-white text-[#1c4872] flex items-center justify-center">
                   <Pause className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                 </span>
-                <span className="text-[11px] font-medium leading-none">Pause</span>
+                <span className="text-[14px] leading-none">Pause</span>
               </button>
             )}
           </div>
@@ -1241,7 +1238,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={onReturnToSummary}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] bg-white text-[#00466e] hover:bg-sky-50 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] bg-white text-[#1c4872] hover:bg-sky-50 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
                 {summaryLabel}
@@ -1261,7 +1258,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     <Play className="w-3 h-3 fill-current" aria-hidden="true" />
                   </span>
                 )}
-                <span className="text-[11px] font-medium leading-none whitespace-nowrap">
+                <span className="text-[14px] leading-none whitespace-nowrap">
                   End Block
                 </span>
               </button>
@@ -1290,8 +1287,8 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
           aria-label="Exam Overview"
           className="fixed inset-0 z-50 bg-slate-950/60 flex items-center justify-center p-4"
         >
-          <div className="max-w-lg w-full rounded-[3px] border-2 border-[#00466e] bg-white dark:bg-[#131f30] shadow-2xl overflow-hidden">
-            <div className="px-4 py-2.5 bg-[#00466e] text-white flex items-center justify-between">
+          <div className="max-w-lg w-full rounded-[3px] border-2 border-[#1c4872] bg-white dark:bg-[#131f30] shadow-2xl overflow-hidden">
+            <div className="px-4 py-2.5 bg-[#1c4872] text-white flex items-center justify-between">
               <h2 className="text-sm font-bold">Exam Overview — {exam.title}</h2>
               <button
                 type="button"
@@ -1366,7 +1363,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                         setOverviewOpen(false);
                         onOpenReviewScreen();
                       }}
-                      className="px-3 py-1.5 rounded-[2px] border border-[#00466e] text-[#00466e] dark:border-sky-400 dark:text-sky-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                      className="px-3 py-1.5 rounded-[2px] border border-[#1c4872] text-[#1c4872] dark:border-sky-400 dark:text-sky-300 font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
                     >
                       Open Review Grid
                     </button>
@@ -1374,7 +1371,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   <button
                     type="button"
                     onClick={() => setOverviewOpen(false)}
-                    className="px-3.5 py-1.5 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white font-semibold cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-[2px] bg-[#1c4872] hover:bg-[#24598b] text-white font-semibold cursor-pointer"
                   >
                     Close
                   </button>
@@ -1393,8 +1390,8 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
           aria-label="Exam Paused"
           className="fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-6"
         >
-          <div className="max-w-md w-full rounded-[3px] border-2 border-[#00466e] bg-white dark:bg-[#131f30] overflow-hidden shadow-2xl">
-            <div className="px-4 py-2.5 bg-[#00466e] text-white text-sm font-bold text-center">
+          <div className="max-w-md w-full rounded-[3px] border-2 border-[#1c4872] bg-white dark:bg-[#131f30] overflow-hidden shadow-2xl">
+            <div className="px-4 py-2.5 bg-[#1c4872] text-white text-sm font-bold text-center">
               Examination Paused
             </div>
             <div className="p-6 text-center space-y-5">
@@ -1427,7 +1424,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
             {/* Classic USMLE Red Warning Header when unanswered items remain */}
             <div
               className={`px-4 py-2.5 text-white flex items-center justify-between ${
-                unansweredInBlock > 0 ? 'bg-[#cc0000]' : 'bg-[#00466e]'
+                unansweredInBlock > 0 ? 'bg-[#cc0000]' : 'bg-[#1c4872]'
               }`}
             >
               <h2 className="text-sm font-bold">

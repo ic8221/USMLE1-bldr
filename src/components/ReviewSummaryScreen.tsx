@@ -155,15 +155,15 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0c1420] text-slate-900 dark:text-slate-100">
-      {/* Top USMLE Navy Bar (#00466e) */}
-      <header className="bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452]">
+      {/* Top USMLE Navy Bar (#1c4872) */}
+      <header className="bg-[#1c4872] dark:bg-[#082c45] text-white border-b border-[#143a5e]">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             {isInterim && onResumeExam ? (
               <button
                 type="button"
                 onClick={onResumeExam}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-white text-[#00466e] text-xs font-bold hover:bg-sky-50 transition-colors whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-white text-[#1c4872] text-xs font-bold hover:bg-sky-50 transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
                 {resumeLabel}

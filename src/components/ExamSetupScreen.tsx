@@ -141,7 +141,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0c1420] text-slate-900 dark:text-slate-100">
       {/* Top Bar */}
-      <header className="bg-[#00466e] dark:bg-[#102442] text-white border-b border-[#122644]">
+      <header className="bg-[#1c4872] dark:bg-[#102442] text-white border-b border-[#122644]">
         <div className="max-w-5xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-4 min-w-0">
             <button
@@ -193,7 +193,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
             {/* 1. Question Scope & Block Structure */}
             <section className="p-6 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30] space-y-5">
               <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-                <Layers className="w-4 h-4 text-[#00466e] dark:text-sky-400" aria-hidden="true" />
+                <Layers className="w-4 h-4 text-[#1c4872] dark:text-sky-400" aria-hidden="true" />
                 <h2 className="text-base font-semibold">Block Structure</h2>
               </div>
 
@@ -252,7 +252,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                     onChange={(e) =>
                       handleQuestionsPerBlockChange(parseInt(e.target.value, 10))
                     }
-                    className="w-full px-3 py-2 text-sm tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00466e] dark:focus:ring-sky-500"
+                    className="w-full px-3 py-2 text-sm tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872] dark:focus:ring-sky-500"
                   />
                   <p className="text-xs text-slate-500 dark:text-slate-400">
                     Slices {scopedQuestions.length} items into up to {maxBlocksAvailable}{' '}
@@ -281,14 +281,14 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                         )
                       )
                     }
-                    className="w-full px-3 py-2 text-sm tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00466e] dark:focus:ring-sky-500"
+                    className="w-full px-3 py-2 text-sm tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872] dark:focus:ring-sky-500"
                   />
                   <div className="flex items-center gap-3 text-xs">
                     {maxBlocksAvailable > 1 && (
                       <button
                         type="button"
                         onClick={() => setTotalBlocks(maxBlocksAvailable)}
-                        className="text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                        className="text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Use all {maxBlocksAvailable} blocks
                       </button>
@@ -297,7 +297,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => handleApplyPreset(2, 2)}
-                        className="text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                        className="text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Test 2-block split (2 + 1)
                       </button>
@@ -311,7 +311,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                             calculateMaxBlocks(scopedQuestions.length, 50)
                           )
                         }
-                        className="text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                        className="text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Classic 50-item sections
                       </button>
@@ -324,7 +324,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
             {/* 2. Exam Mode & Timer Mode */}
             <section className="p-6 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30] space-y-5">
               <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-                <Clock className="w-4 h-4 text-[#00466e] dark:text-sky-400" aria-hidden="true" />
+                <Clock className="w-4 h-4 text-[#1c4872] dark:text-sky-400" aria-hidden="true" />
                 <h2 className="text-base font-semibold">Exam &amp; Timer Mode</h2>
               </div>
 
@@ -335,7 +335,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                   onClick={() => setExamMode('timed')}
                   className={`p-4 text-left rounded-md border transition-colors cursor-pointer ${
                     examMode === 'timed'
-                      ? 'border-[#00466e] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
+                      ? 'border-[#1c4872] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
                       : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                   }`}
                 >
@@ -353,7 +353,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                   onClick={() => setExamMode('tutor')}
                   className={`p-4 text-left rounded-md border transition-colors cursor-pointer ${
                     examMode === 'tutor'
-                      ? 'border-[#00466e] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
+                      ? 'border-[#1c4872] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
                       : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                   }`}
                 >
@@ -380,7 +380,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                         onClick={() =>
                           syncAutoTime(questionsPerBlock, scopedQuestions.length)
                         }
-                        className="text-xs text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                        className="text-xs text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                       >
                         Reset to 1.5 min/Q (
                         {formatTime(
@@ -403,7 +403,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                             setTimeMinutes(Math.max(0, parseInt(e.target.value, 10) || 0))
                           }
                           aria-label="Block time minutes"
-                          className="w-24 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00466e]"
+                          className="w-24 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872]"
                         />
                         <span className="text-xs text-slate-500 dark:text-slate-400">min</span>
                       </div>
@@ -420,7 +420,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                             )
                           }
                           aria-label="Block time seconds"
-                          className="w-20 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00466e]"
+                          className="w-20 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872]"
                         />
                         <span className="text-xs text-slate-500 dark:text-slate-400">sec</span>
                       </div>
@@ -438,7 +438,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                         onClick={() => setTimerMode('strict')}
                         className={`p-3.5 text-left rounded-md border transition-colors cursor-pointer ${
                           timerMode === 'strict'
-                            ? 'border-[#00466e] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
+                            ? 'border-[#1c4872] dark:border-sky-400 bg-slate-50 dark:bg-slate-800/70'
                             : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/40'
                         }`}
                       >
@@ -477,7 +477,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
             {/* 3. Total Break Time Pool */}
             <section className="p-6 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30] space-y-4">
               <div className="flex items-center gap-2 text-slate-900 dark:text-white">
-                <Coffee className="w-4 h-4 text-[#00466e] dark:text-sky-400" aria-hidden="true" />
+                <Coffee className="w-4 h-4 text-[#1c4872] dark:text-sky-400" aria-hidden="true" />
                 <h2 className="text-base font-semibold">Shared Inter-Block Break Pool</h2>
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -498,7 +498,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                     onChange={(e) =>
                       setBreakPoolMinutes(Math.max(0, parseInt(e.target.value, 10) || 0))
                     }
-                    className="w-24 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#00466e]"
+                    className="w-24 px-3 py-2 text-sm font-mono tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872]"
                   />
                   <span className="text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
                     minutes
@@ -562,7 +562,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
 
             {examMode === 'timed' && timerMode === 'strict' && (
               <div className="flex items-start gap-2 p-3 rounded bg-slate-100 dark:bg-slate-800/70 text-xs text-slate-600 dark:text-slate-300">
-                <ShieldAlert className="w-4 h-4 shrink-0 text-[#00466e] dark:text-sky-400 mt-0.5" aria-hidden="true" />
+                <ShieldAlert className="w-4 h-4 shrink-0 text-[#1c4872] dark:text-sky-400 mt-0.5" aria-hidden="true" />
                 <span>
                   Blocks lock automatically when the timer reaches 00:00.
                 </span>
@@ -571,7 +571,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#00466e] hover:bg-[#254676] text-white text-sm font-semibold transition-colors cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-md bg-[#1c4872] hover:bg-[#254676] text-white text-sm font-semibold transition-colors cursor-pointer"
             >
               <Play className="w-4 h-4" aria-hidden="true" />
               Begin Exam

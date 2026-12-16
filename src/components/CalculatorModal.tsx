@@ -197,15 +197,15 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({
 
   // Authentic USMLE calculator button styles
   const memBtnClass =
-    'h-8 rounded-[2px] border border-[#8da4bd] dark:border-slate-600 bg-[#b6cbe0] hover:bg-[#a5bed7] dark:bg-slate-700 dark:hover:bg-slate-600 text-[#003452] dark:text-slate-100 font-mono text-xs font-bold transition-colors cursor-pointer';
+    'h-8 rounded-[2px] border border-[#8da4bd] dark:border-slate-600 bg-[#b6cbe0] hover:bg-[#a5bed7] dark:bg-slate-700 dark:hover:bg-slate-600 text-[#143a5e] dark:text-slate-100 font-mono text-xs font-bold transition-colors cursor-pointer';
   const numBtnClass =
     'h-9 rounded-[2px] border border-[#9aaab9] dark:border-slate-600 bg-[#e6eaee] hover:bg-[#d8dfe6] dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-mono text-sm font-semibold transition-colors cursor-pointer';
   const fnBtnClass =
-    'h-9 rounded-[2px] border border-[#8da4bd] dark:border-slate-600 bg-[#c9d8e8] hover:bg-[#b8cce0] dark:bg-slate-700 dark:hover:bg-slate-600 text-[#003452] dark:text-slate-100 font-mono text-xs font-bold transition-colors cursor-pointer';
+    'h-9 rounded-[2px] border border-[#8da4bd] dark:border-slate-600 bg-[#c9d8e8] hover:bg-[#b8cce0] dark:bg-slate-700 dark:hover:bg-slate-600 text-[#143a5e] dark:text-slate-100 font-mono text-xs font-bold transition-colors cursor-pointer';
   const opBtnClass = (active: boolean) =>
     `h-9 rounded-[2px] border font-mono text-sm font-bold transition-colors cursor-pointer ${
       active
-        ? 'border-[#00466e] bg-[#00466e] text-white'
+        ? 'border-[#1c4872] bg-[#1c4872] text-white'
         : 'border-[#7d97b5] dark:border-slate-500 bg-[#9fb8d4] hover:bg-[#8daac9] dark:bg-[#1e3d5f] dark:hover:bg-[#284f7a] text-[#002840] dark:text-white'
     }`;
   const goldBtnClass =
@@ -216,12 +216,12 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({
       role="dialog"
       aria-label="Calculator"
       style={{ left: `${pos.x}px`, top: `${pos.y}px` }}
-      className="fixed z-40 w-[252px] rounded-[3px] border-2 border-[#00466e] dark:border-sky-500 bg-[#dce6f2] dark:bg-[#131f30] shadow-2xl overflow-hidden select-none"
+      className="fixed z-40 w-[252px] rounded-[3px] border-2 border-[#1c4872] dark:border-sky-500 bg-[#dce6f2] dark:bg-[#131f30] shadow-2xl overflow-hidden select-none"
     >
       {/* Drag Handle Header */}
       <div
         onMouseDown={startDrag}
-        className="px-2.5 py-1.5 bg-[#00466e] dark:bg-[#082c45] text-white flex items-center justify-between cursor-move"
+        className="px-2.5 py-1.5 bg-[#1c4872] dark:bg-[#082c45] text-white flex items-center justify-between cursor-move"
       >
         <div className="flex items-center gap-1.5 text-xs font-semibold">
           <GripHorizontal className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
@@ -241,7 +241,7 @@ export const CalculatorModal: React.FC<CalculatorModalProps> = ({
       <div className="p-2.5 space-y-2.5">
         <div className="px-2.5 py-1.5 rounded-[2px] border border-[#7c94ad] dark:border-slate-600 bg-white dark:bg-slate-950 text-right">
           <div className="h-3.5 flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-slate-400 tabular-nums">
-            <span className="font-bold text-[#00466e] dark:text-sky-400">
+            <span className="font-bold text-[#1c4872] dark:text-sky-400">
               {memoryValue !== 0 ? 'M' : ''}
             </span>
             <span className="truncate">

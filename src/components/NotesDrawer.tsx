@@ -40,7 +40,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
     >
       {/* Header */}
       <div className="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111c2b] flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[#00466e] dark:text-sky-300 min-w-0">
+        <div className="flex items-center gap-2 text-[#1c4872] dark:text-sky-300 min-w-0">
           <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <h2 className="text-xs font-bold uppercase tracking-wide truncate">Notes</h2>
         </div>
@@ -48,7 +48,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close Notes Drawer"
-          className="w-6 h-6 flex items-center justify-center rounded-[2px] border border-[#00466e] dark:border-sky-400 text-[#00466e] dark:text-sky-300 hover:bg-[#00466e] hover:text-white transition-colors cursor-pointer"
+          className="w-6 h-6 flex items-center justify-center rounded-[2px] border border-[#1c4872] dark:border-sky-400 text-[#1c4872] dark:text-sky-300 hover:bg-[#1c4872] hover:text-white transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -70,7 +70,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
           }}
           className={`px-3 py-1.5 text-xs font-semibold rounded-t-[2px] border border-b-0 transition-colors cursor-pointer -mb-px ${
             activeTab === 'item'
-              ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#00466e] dark:text-sky-300'
+              ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#1c4872] dark:text-sky-300'
               : 'bg-[#e7eef5] dark:bg-slate-800/80 border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -86,7 +86,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
           }}
           className={`px-3 py-1.5 text-xs font-semibold rounded-t-[2px] border border-b-0 transition-colors cursor-pointer -mb-px ${
             activeTab === 'exam'
-              ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#00466e] dark:text-sky-300'
+              ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#1c4872] dark:text-sky-300'
               : 'bg-[#e7eef5] dark:bg-slate-800/80 border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-300'
           }`}
         >
@@ -113,7 +113,7 @@ export const NotesDrawer: React.FC<NotesDrawerProps> = ({
               ? `Add a note for Item ${currentItemNumber} (differentials, calculations, reminders)...`
               : 'Jot down formulas, lab calculations, or cross-block notes...'
           }
-          className="flex-1 w-full resize-none p-3 text-sm leading-relaxed rounded-[2px] border border-slate-300 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-900/70 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#00466e] dark:focus:ring-sky-400"
+          className="flex-1 w-full resize-none p-3 text-sm leading-relaxed rounded-[2px] border border-slate-300 dark:border-slate-700 bg-slate-50/40 dark:bg-slate-900/70 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1c4872] dark:focus:ring-sky-400"
         />
       </div>
 

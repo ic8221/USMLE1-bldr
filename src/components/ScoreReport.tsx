@@ -103,7 +103,7 @@ function PassCurve({ pct, items }: { pct: number; items: number }) {
       ))}
       <polyline points={pts.join(' ')} fill="none" className="stroke-[#1a73b8] dark:stroke-sky-400" strokeWidth="2" />
       <line x1={sx(clamped)} x2={sx(clamped)} y1={pad.t} y2={H - pad.b} className="stroke-slate-400" strokeDasharray="2 3" />
-      <circle cx={sx(clamped)} cy={sy(you)} r="5" className="fill-[#00466e] dark:fill-sky-300 stroke-white" strokeWidth="2" />
+      <circle cx={sx(clamped)} cy={sy(you)} r="5" className="fill-[#1c4872] dark:fill-sky-300 stroke-white" strokeWidth="2" />
       <text x={sx(clamped) + (clamped > 75 ? -8 : 8)} y={sy(you) + (you > 85 ? 14 : -8)} textAnchor={clamped > 75 ? 'end' : 'start'} fontSize="10" fontWeight="700" className="fill-slate-800 dark:fill-slate-100">
         You
       </text>
@@ -128,7 +128,7 @@ function ProfileBar({ row, overall }: { row: CategoryProfileRow; overall: number
       <div className="relative h-4 rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden" title={`95% range ${Math.round(row.ciLow)}–${Math.round(row.ciHigh)}%`}>
         <div className={`absolute inset-y-1 left-0 rounded-sm ${barColor}`} style={{ width: `${row.accuracy}%` }} />
         <div className="absolute top-1/2 h-[2px] -translate-y-1/2 bg-slate-500/70 dark:bg-slate-300/70" style={{ left: `${row.ciLow}%`, width: `${Math.max(1, row.ciHigh - row.ciLow)}%` }} />
-        <div className="absolute inset-y-0 w-[2px] bg-[#00466e] dark:bg-sky-300" style={{ left: `${overall}%` }} aria-hidden="true" />
+        <div className="absolute inset-y-0 w-[2px] bg-[#1c4872] dark:bg-sky-300" style={{ left: `${overall}%` }} aria-hidden="true" />
       </div>
       <div className="text-right font-mono tabular-nums text-slate-700 dark:text-slate-300">
         {row.correct}/{row.total}
@@ -388,7 +388,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                 key={`${f.dim}-${f.name}`}
                 className="grid sm:grid-cols-[1.5rem_1fr_auto] gap-x-3 gap-y-2 items-center p-3 rounded border border-slate-200 dark:border-slate-700"
               >
-                <span className="w-6 h-6 rounded-full bg-[#00466e] text-white text-xs font-bold flex items-center justify-center">
+                <span className="w-6 h-6 rounded-full bg-[#1c4872] text-white text-xs font-bold flex items-center justify-center">
                   {idx + 1}
                 </span>
                 <div className="min-w-0">
@@ -555,7 +555,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
             <CopyButton
               text={allSearch}
               label={allSearch ? `Copy AnKing search (${studyList.length} Qs)` : 'No AnKing tags'}
-              className="px-3 py-2 bg-[#00466e] hover:bg-[#00588a] text-white"
+              className="px-3 py-2 bg-[#1c4872] hover:bg-[#24598b] text-white"
             />
           </div>
         </div>

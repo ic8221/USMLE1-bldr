@@ -56,14 +56,14 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
     >
       {/* Top Row: USMLE Close Button */}
       <div className="px-3 pt-2.5 pb-1.5 flex items-center justify-between gap-2 bg-white dark:bg-[#111c2b]">
-        <h2 className="text-xs font-bold tracking-wide text-[#00466e] dark:text-sky-300 uppercase">
+        <h2 className="text-xs font-bold tracking-wide text-[#1c4872] dark:text-sky-300 uppercase">
           Lab Values
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close Lab Values Drawer"
-          className="w-6 h-6 flex items-center justify-center rounded-[2px] border border-[#00466e] dark:border-sky-400 text-[#00466e] dark:text-sky-300 hover:bg-[#00466e] hover:text-white transition-colors cursor-pointer"
+          className="w-6 h-6 flex items-center justify-center rounded-[2px] border border-[#1c4872] dark:border-sky-400 text-[#1c4872] dark:text-sky-300 hover:bg-[#1c4872] hover:text-white transition-colors cursor-pointer"
         >
           <X className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
@@ -84,7 +84,7 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter tests..."
-            className="w-full min-w-0 px-2 py-1 text-xs rounded-[2px] border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#00466e] dark:focus:ring-sky-400"
+            className="w-full min-w-0 px-2 py-1 text-xs rounded-[2px] border border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-[#1c4872] dark:focus:ring-sky-400"
           />
         </div>
 
@@ -93,7 +93,7 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
             type="checkbox"
             checked={showSI}
             onChange={(e) => setShowSI(e.target.checked)}
-            className="w-3.5 h-3.5 accent-[#00466e] cursor-pointer"
+            className="w-3.5 h-3.5 accent-[#1c4872] cursor-pointer"
           />
           <span>SI Reference Intervals</span>
         </label>
@@ -119,7 +119,7 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
               }}
               className={`px-2.5 py-1.5 text-xs font-semibold rounded-t-[2px] border border-b-0 transition-colors truncate cursor-pointer -mb-px ${
                 isSelected
-                  ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#00466e] dark:text-sky-300'
+                  ? 'bg-white dark:bg-[#111c2b] border-slate-300 dark:border-slate-700 text-[#1c4872] dark:text-sky-300'
                   : 'bg-[#e7eef5] dark:bg-slate-800/80 border-slate-300/70 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-white/80 dark:hover:bg-slate-800'
               }`}
             >
@@ -144,7 +144,7 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
         ) : (
           <div className="border border-[#c4d1df] dark:border-slate-700">
             {/* USMLE Table Header */}
-            <div className="grid grid-cols-[1.25fr_1fr] bg-[#d8e3ee] dark:bg-[#182c44] border-b border-[#b7c7d8] dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold text-[#003452] dark:text-sky-200">
+            <div className="grid grid-cols-[1.25fr_1fr] bg-[#d8e3ee] dark:bg-[#182c44] border-b border-[#b7c7d8] dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold text-[#143a5e] dark:text-sky-200">
               <span>
                 {query.trim().length > 0
                   ? 'MATCHING TESTS'
@@ -173,7 +173,7 @@ export const LabValuesDrawer: React.FC<LabValuesDrawerProps> = ({
                         <td className="px-2.5 py-1.5 text-right font-mono text-[11px] text-slate-800 dark:text-slate-200 whitespace-nowrap leading-snug">
                           <div>{item.reference}</div>
                           {showSI && item.si && (
-                            <div className="text-[10px] text-[#00466e] dark:text-sky-300">
+                            <div className="text-[10px] text-[#1c4872] dark:text-sky-300">
                               {item.si}
                             </div>
                           )}

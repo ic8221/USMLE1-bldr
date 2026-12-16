@@ -119,8 +119,8 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0c1420] text-slate-900 dark:text-slate-100">
-      {/* Institutional USMLE Header Bar (#00466e) */}
-      <header className="bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452]">
+      {/* Institutional USMLE Header Bar (#1c4872) */}
+      <header className="bg-[#1c4872] dark:bg-[#082c45] text-white border-b border-[#143a5e]">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-6">
           <div className="flex items-center gap-4 min-w-0">
             <button
@@ -218,7 +218,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   setSelectedExamId(e.target.value);
                   setFocusedCategory(null);
                 }}
-                className="px-3 py-1.5 text-xs font-medium rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#00466e]"
+                className="px-3 py-1.5 text-xs font-medium rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#1c4872]"
               >
                 <option value="all">All Examinations</option>
                 {data.availableExams.map((ex) => (
@@ -245,7 +245,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-[2px] transition-colors whitespace-nowrap cursor-pointer ${
                   dimension === 'discipline'
-                    ? 'bg-white dark:bg-slate-700 text-[#00466e] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#1c4872] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -261,7 +261,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 }}
                 className={`px-3 py-1 text-xs font-semibold rounded-[2px] transition-colors whitespace-nowrap cursor-pointer ${
                   dimension === 'system'
-                    ? 'bg-white dark:bg-slate-700 text-[#00466e] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#1c4872] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -282,7 +282,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 onClick={() => setScope('completed_blocks')}
                 className={`px-3 py-1 text-xs font-semibold rounded-[2px] transition-colors whitespace-nowrap cursor-pointer ${
                   scope === 'completed_blocks'
-                    ? 'bg-white dark:bg-slate-700 text-[#00466e] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#1c4872] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -295,7 +295,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                 onClick={() => setScope('all_answered')}
                 className={`px-3 py-1 text-xs font-semibold rounded-[2px] transition-colors whitespace-nowrap cursor-pointer ${
                   scope === 'all_answered'
-                    ? 'bg-white dark:bg-slate-700 text-[#00466e] dark:text-white shadow-xs'
+                    ? 'bg-white dark:bg-slate-700 text-[#1c4872] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -308,7 +308,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         {!hasAnyData ? (
           /* Honest Empty State */
           <section className="p-12 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30] text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-full bg-[#e8f1f8] dark:bg-[#142d46] text-[#00466e] dark:text-sky-300 flex items-center justify-center">
+            <div className="w-12 h-12 mx-auto rounded-full bg-[#e8f1f8] dark:bg-[#142d46] text-[#1c4872] dark:text-sky-300 flex items-center justify-center">
               <BarChart3 className="w-6 h-6" aria-hidden="true" />
             </div>
             <div className="max-w-md mx-auto space-y-1.5">
@@ -325,7 +325,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
               <button
                 type="button"
                 onClick={onStartDemoExam}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white text-xs font-semibold transition-colors cursor-pointer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] bg-[#1c4872] hover:bg-[#24598b] text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
                 Launch Demo Exam
@@ -399,7 +399,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   Overall Accuracy
                 </div>
                 <div className="mt-1.5 flex items-baseline gap-2">
-                  <span className="text-3xl font-bold font-mono tabular-nums text-[#00466e] dark:text-sky-300">
+                  <span className="text-3xl font-bold font-mono tabular-nums text-[#1c4872] dark:text-sky-300">
                     {data.kpis.overallAccuracy}%
                   </span>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -483,7 +483,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     <button
                       type="button"
                       onClick={() => setFocusedCategory(null)}
-                      className="text-xs font-semibold text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                      className="text-xs font-semibold text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                     >
                       Clear filter ({activeFocusedCategory})
                     </button>
@@ -524,7 +524,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                         }
                         className={`w-full text-left p-2.5 -mx-2.5 rounded transition-colors cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? 'bg-[#edf4fa] dark:bg-[#173049] ring-1 ring-[#00466e] dark:ring-sky-400'
+                            ? 'bg-[#edf4fa] dark:bg-[#173049] ring-1 ring-[#1c4872] dark:ring-sky-400'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                         }`}
                       >
@@ -615,7 +615,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                                   isBenchmark
                                     ? darkMode
                                       ? '#38bdf8'
-                                      : '#00466e'
+                                      : '#1c4872'
                                     : darkMode
                                     ? '#1e293b'
                                     : '#e2e8f0'
@@ -819,7 +819,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                       <button
                         type="button"
                         onClick={() => setFocusedCategory(weak.category)}
-                        className="w-full py-1.5 px-3 rounded-[2px] border border-[#00466e] dark:border-sky-500 text-[#00466e] dark:text-sky-300 hover:bg-[#00466e] hover:text-white dark:hover:bg-sky-500 dark:hover:text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
+                        className="w-full py-1.5 px-3 rounded-[2px] border border-[#1c4872] dark:border-sky-500 text-[#1c4872] dark:text-sky-300 hover:bg-[#1c4872] hover:text-white dark:hover:bg-sky-500 dark:hover:text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Inspect {weak.incorrectCount} Missed{' '}
                         {weak.incorrectCount === 1 ? 'Item' : 'Items'}
@@ -861,7 +861,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                                 setSelectedExamId(row.examId);
                                 setFocusedCategory(null);
                               }}
-                              className="hover:underline text-left text-[#00466e] dark:text-sky-300 cursor-pointer"
+                              className="hover:underline text-left text-[#1c4872] dark:text-sky-300 cursor-pointer"
                             >
                               {row.examTitle}
                             </button>
@@ -933,7 +933,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   <button
                     type="button"
                     onClick={() => setFocusedCategory(null)}
-                    className="text-xs font-semibold text-[#00466e] dark:text-sky-400 hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#1c4872] dark:text-sky-400 hover:underline cursor-pointer"
                   >
                     Show All Missed Items
                   </button>
@@ -965,7 +965,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                           <span className="text-slate-400" aria-hidden="true">
                             ·
                           </span>
-                          <span className="font-semibold text-[#00466e] dark:text-sky-300">
+                          <span className="font-semibold text-[#1c4872] dark:text-sky-300">
                             {item.discipline}
                           </span>
                           <span className="text-slate-400" aria-hidden="true">
@@ -1012,7 +1012,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                                 item.itemIndex
                               )
                             }
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#00466e] hover:bg-[#00588a] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#1c4872] hover:bg-[#24598b] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                           >
                             <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
                             Review Item
