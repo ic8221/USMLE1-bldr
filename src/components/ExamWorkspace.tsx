@@ -33,7 +33,7 @@ import {
   QuestionImage,
 } from '../types/exam';
 import { formatOvertime, formatTime } from '../utils/examEngine';
-import { buildIssueUrl, copyText, ISSUE_KINDS } from '../utils/studyLinks';
+import { buildIssueUrl, copyText, isSafeExternalUrl, ISSUE_KINDS } from '../utils/studyLinks';
 import { ExamMode, TimerMode } from '../types/exam';
 import { CalculatorModal } from './CalculatorModal';
 import { ImageLightbox } from './ImageLightbox';
@@ -207,22 +207,26 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
   const mainContentRef = useRef<HTMLElement | null>(null);
   const settingsRef = useRef<HTMLDivElement | null>(null);
+  const issueMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     mainContentRef.current?.scrollTo({ top: 0 });
   }, [session.currentBlockIndex, session.currentItemIndex]);
 
-  // Close Settings dropdown on outside click
+  // Close Settings / Report Issue dropdowns on outside click
   useEffect(() => {
-    if (!settingsOpen) return;
+    if (!settingsOpen && !issueMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
+      if (settingsOpen && settingsRef.current && !settingsRef.current.contains(e.target as Node)) {
         setSettingsOpen(false);
+      }
+      if (issueMenuOpen && issueMenuRef.current && !issueMenuRef.current.contains(e.target as Node)) {
+        setIssueMenuOpen(false);
       }
     };
     window.addEventListener('mousedown', onPointerDown);
     return () => window.removeEventListener('mousedown', onPointerDown);
-  }, [settingsOpen]);
+  }, [settingsOpen, issueMenuOpen]);
 
   const currentBlock = session.blocks[session.currentBlockIndex];
   const currentQuestionId = currentBlock?.questionIds[session.currentItemIndex];
@@ -233,6 +237,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
   useEffect(() => {
     setIssueMenuOpen(false);
+    setCopiedSearch(false);
   }, [currentQuestionId]);
 
   // Authentic USMLE Keyboard Controls: A-F select choices, Esc closes dialogs/menus
@@ -648,7 +653,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 <div
                   role="menu"
                   aria-label="Exam Settings"
-                  className="absolute right-0 top-[54px] z-50 w-64 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 shadow-2xl divide-y divide-slate-200 dark:divide-slate-700"
+                  className="absolute right-0 top-[54px] z-50 w-64 max-h-[calc(100vh-76px)] overflow-y-auto rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 shadow-2xl divide-y divide-slate-200 dark:divide-slate-700"
                 >
                   {/* Resize Text */}
                   <div className="p-3 space-y-2">
@@ -846,7 +851,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 </label>
 
                 <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-                  <div className="relative">
+                  <div ref={issueMenuRef} className="relative">
                     <button
                       type="button"
                       onClick={() => setIssueMenuOpen((o) => !o)}
@@ -860,7 +865,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     {issueMenuOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 top-6 z-40 w-72 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl p-1.5 text-xs"
+                        className="absolute left-0 sm:left-auto sm:right-0 top-6 z-40 w-72 max-w-[calc(100vw-2rem)] rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl p-1.5 text-xs"
                       >
                         <div className="px-2 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                           Opens a prefilled GitHub issue for <span className="font-mono">{question.id}</span>
@@ -873,6 +878,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                               kind,
                               userAnswer: isReviewMode || isTutorChecked ? currentAnswer : undefined,
                               location: isReviewMode ? 'review' : 'exam',
+                              includeKey: isReviewMode || isTutorChecked,
                             })}
                             target="_blank"
                             rel="noreferrer"
@@ -1103,15 +1109,15 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   {/* Study links: tags, AnKing, video */}
                   {tags && (
                     <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="study-links">
-                      {tags.video?.url && (
+                      {isSafeExternalUrl(tags.video?.url) && (
                         <a
-                          href={tags.video.url}
+                          href={tags.video!.url}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold"
                         >
                           <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                          {tags.video.source ?? 'Video'}: {tags.video.title}
+                          {tags.video!.source ?? 'Video'}: {tags.video!.title}
                         </a>
                       )}
                       {tags.anking_search && (

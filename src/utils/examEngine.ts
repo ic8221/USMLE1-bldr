@@ -373,6 +373,10 @@ export function computeExamSummary(
   session: ExamSessionState,
   questionMap: Map<string, Question>
 ): ExamSummaryStats {
+  const isFinished =
+    session.phase === 'summary' ||
+    (session.phase === 'review' && !session.midReview);
+
   let totalQuestions = 0;
   let totalAnswered = 0;
   let totalCorrect = 0;
@@ -398,16 +402,23 @@ export function computeExamSummary(
       }
     }
 
-    const total = block.questionIds.length;
-    const unanswered = total - answered;
-    const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
+    // Never-started blocks on an exam ended early are left out of overall scoring.
+    const excludeFromScoring =
+      isFinished && block.status === 'not_started' && answered === 0;
 
-    totalQuestions += total;
-    totalAnswered += answered;
-    totalCorrect += correct;
-    totalIncorrect += incorrect;
-    totalElapsedSeconds += block.elapsedSeconds;
-    totalOvertimeSeconds += block.overtimeSeconds;
+    const total = block.questionIds.length;
+    const unanswered = excludeFromScoring ? 0 : total - answered;
+    const percent =
+      excludeFromScoring || total === 0 ? 0 : Math.round((correct / total) * 100);
+
+    if (!excludeFromScoring) {
+      totalQuestions += total;
+      totalAnswered += answered;
+      totalCorrect += correct;
+      totalIncorrect += incorrect;
+      totalElapsedSeconds += block.elapsedSeconds;
+      totalOvertimeSeconds += block.overtimeSeconds;
+    }
 
     return {
       blockIndex: block.blockIndex,
@@ -447,21 +458,30 @@ export function computeProgressBadge(
 ): ExamProgressBadge | null {
   if (!session || session.blocks.length === 0) return null;
 
-  const allIds = session.blocks.flatMap((b) => b.questionIds);
-  const totalCount = allIds.length;
-  const answeredCount = allIds.filter((id) => Boolean(session.answers[id])).length;
-  const allCompleted =
+  const isFinished =
     session.phase === 'summary' ||
     (session.phase === 'review' && !session.midReview) ||
     session.blocks.every((b) => b.status === 'completed');
 
-  if (allCompleted) {
+  const scoredBlocks = isFinished
+    ? session.blocks.filter(
+        (b) =>
+          b.status !== 'not_started' ||
+          b.questionIds.some((id) => Boolean(session.answers[id]))
+      )
+    : session.blocks;
+
+  const allIds = scoredBlocks.flatMap((b) => b.questionIds);
+  const totalCount = allIds.length;
+  const answeredCount = allIds.filter((id) => Boolean(session.answers[id])).length;
+
+  if (isFinished) {
     const summary = computeExamSummary(session, questionMap);
     return {
       status: 'completed',
       answeredCount,
       totalCount,
-      currentBlockIndex: session.blocks.length - 1,
+      currentBlockIndex: Math.max(0, scoredBlocks.length - 1),
       totalBlocks: session.blocks.length,
       scorePercent: summary.percent,
       phase: session.phase,
@@ -472,7 +492,9 @@ export function computeProgressBadge(
     status: 'in_progress',
     answeredCount,
     totalCount,
-    currentBlockIndex: session.currentBlockIndex,
+    currentBlockIndex: session.midReview
+      ? session.midReview.blockIndex
+      : session.currentBlockIndex,
     totalBlocks: session.blocks.length,
     phase: session.phase,
   };

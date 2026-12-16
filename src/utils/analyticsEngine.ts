@@ -699,7 +699,7 @@ export function computeAnalyticsDashboard(
             correctAnswer: item.correctAnswer,
             stemPreview: item.stemPreview,
             educationalObjective: item.educationalObjective,
-            canReviewInPortal: canJumpToActive,
+            canReviewInPortal: canJumpToActive && isCompleted,
           });
         }
       }

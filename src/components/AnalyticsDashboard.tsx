@@ -381,7 +381,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     Uses your last {readiness.attemptsUsed} form{readiness.attemptsUsed === 1 ? '' : 's'} (40+ scored items each), newer
                     forms weighted more.
                     {readiness.attemptsUsed >= 2 &&
-                      ` Trend: ${readiness.trendPerAttempt >= 0 ? '+' : ''}${readiness.trendPerAttempt.toFixed(1)} points per form.`}{' '}
+                      ` Trend: ${readiness.trendPerAttempt >= 0 ? '+' : ''}${readiness.trendPerAttempt.toFixed(1)}% per form.`}{' '}
                     Same model as the exam score report: Step 1 pass = 196; percent correct mapped with the published Free 120
                     regression.
                   </p>
