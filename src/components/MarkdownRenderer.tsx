@@ -13,6 +13,8 @@ interface MarkdownRendererProps {
   highlights?: HighlightRange[];
   onHighlightsChange?: (next: HighlightRange[]) => void;
   className?: string;
+  /** Renders a [[glossary term|label]] link; without it the label shows as plain text. */
+  renderTerm?: (termKey: string, label: string, reactKey: string) => React.ReactNode;
 }
 
 /**
@@ -54,6 +56,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   highlights = [],
   onHighlightsChange,
   className = '',
+  renderTerm,
 }) => {
   const blocks = parseMarkdownBlocks(content);
 
@@ -160,6 +163,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     if (!enableHighlighting) {
       return tokens.map((tok, idx) => {
+        if (tok.term) {
+          return renderTerm ? (
+            renderTerm(tok.term, tok.text, `${blockId}-t${idx}`)
+          ) : (
+            <React.Fragment key={idx}>{tok.text}</React.Fragment>
+          );
+        }
         if (tok.bold) {
           return (
             <strong key={idx} className="font-semibold">
@@ -230,6 +240,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         return <React.Fragment key={segIdx}>{seg.text}</React.Fragment>;
       });
 
+      if (tok.term && renderTerm) {
+        return (
+          <React.Fragment key={tokIdx}>
+            {renderTerm(tok.term, tok.text, `${blockId}-t${tokIdx}`)}
+          </React.Fragment>
+        );
+      }
       if (tok.bold) {
         return (
           <strong key={tokIdx} className="font-semibold">
