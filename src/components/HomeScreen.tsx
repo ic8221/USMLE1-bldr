@@ -79,8 +79,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0c1420] text-slate-900 dark:text-slate-100">
-      {/* Top Institutional USMLE Header Bar (#00466e) */}
-      <header className="bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452]">
+      {/* Top Institutional USMLE Header Bar (#1c4872) */}
+      <header className="bg-[#1c4872] dark:bg-[#082c45] text-white border-b border-[#143a5e]">
         <div className="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 shrink-0">
             <BookOpen
@@ -162,7 +162,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               type="button"
               disabled={isLoadingFolder}
               onClick={() => folderInputRef.current?.click()}
-              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-md bg-[#00466e] hover:bg-[#254676] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-md bg-[#1c4872] hover:bg-[#254676] disabled:opacity-60 text-white text-sm font-semibold shadow-sm transition-colors whitespace-nowrap cursor-pointer"
             >
               <FolderOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
               {isLoadingFolder
@@ -317,7 +317,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             answered)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[#00466e] dark:text-sky-300">
+                          <span className="inline-flex items-center gap-1.5 text-[#1c4872] dark:text-sky-300">
                             <Play className="w-3.5 h-3.5" aria-hidden="true" />
                             In Progress: {progress.answeredCount}/
                             {progress.totalCount} answered ·{' '}
@@ -339,7 +339,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                         <button
                           type="button"
                           onClick={() => onResumeExam(exam.exam_id)}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#00466e] hover:bg-[#254676] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#1c4872] hover:bg-[#254676] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <Play className="w-3.5 h-3.5" aria-hidden="true" />
                           {progress.status === 'completed'
@@ -402,7 +402,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectExamForSetup(exam.exam_id)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#00466e] hover:bg-[#254676] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded bg-[#1c4872] hover:bg-[#254676] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                       >
                         <SlidersHorizontal
                           className="w-3.5 h-3.5"

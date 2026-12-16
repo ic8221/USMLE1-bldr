@@ -5,9 +5,9 @@
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --usmle-navy: #00466e;
-    --usmle-navy-hover: #00588a;
-    --usmle-navy-deep: #003452;
+    --usmle-navy: #1c4872;
+    --usmle-navy-hover: #24598b;
+    --usmle-navy-deep: #143a5e;
     --usmle-action: #1a73b8;
     --usmle-action-hover: #145e98;
   }
@@ -66,4 +66,65 @@
 
 .nbme-scroll::-webkit-scrollbar-thumb:hover {
   background-color: rgba(100, 116, 139, 0.55);
+}
+
+/* ---------------------------------------------------------------------------
+   Exam-interface typography matched to the real NBME/Prometric test driver:
+   Tahoma everywhere (Verdana as the fallback on systems without Tahoma),
+   black text, and Arial on the blue "Proceed to Next Item" button.
+   Scoped to the exam workspace so the home, setup and analytics screens keep
+   the app's own type.
+--------------------------------------------------------------------------- */
+.nbme-exam,
+.nbme-exam .font-mono,
+.nbme-exam .font-serif,
+.nbme-exam button,
+.nbme-exam input,
+.nbme-exam textarea,
+.nbme-exam select {
+  font-family: Tahoma, Verdana, 'Segoe UI', Geneva, sans-serif;
+}
+
+.nbme-exam {
+  -webkit-font-smoothing: auto;
+  letter-spacing: 0;
+}
+
+.nbme-exam .nbme-proceed {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Stem lab tables: plain thin black grid like the real exam, no zebra fill */
+.nbme-exam [data-testid='question-stem'] table {
+  width: auto;
+}
+.nbme-exam [data-testid='question-stem'] table th,
+.nbme-exam [data-testid='question-stem'] table td {
+  border: 1px solid #000;
+  padding: 1px 12px;
+  background: transparent;
+  color: inherit;
+}
+.nbme-exam [data-testid='question-stem'] table th {
+  font-weight: 700;
+}
+.nbme-exam [data-testid='question-stem'] table tr {
+  background: transparent !important;
+}
+.nbme-exam [data-testid='question-stem'] div:has(> table) {
+  border: 0;
+  display: inline-block;
+  max-width: 100%;
+}
+.dark .nbme-exam [data-testid='question-stem'] table th,
+.dark .nbme-exam [data-testid='question-stem'] table td {
+  border-color: #64748b;
+}
+
+/* Real exam stems are tightly set (about 1.25 line height, 1 blank line between paragraphs) */
+.nbme-exam [data-testid='question-stem'] > div {
+  line-height: 1.28;
+}
+.nbme-exam [data-testid='question-stem'] > div > * + * {
+  margin-top: 1.2em;
 }

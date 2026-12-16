@@ -138,8 +138,8 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
   return (
     <div className="space-y-5" data-testid="explanation-v2">
       {/* 1. Bottom line */}
-      <div className="px-4 py-3 rounded-[2px] border-l-4 border-[#00466e] dark:border-sky-400 bg-[#eef5fa] dark:bg-[#132338]">
-        <h3 className="text-xs font-bold tracking-wide uppercase text-[#00466e] dark:text-sky-300 mb-1">
+      <div className="px-4 py-3 rounded-[2px] border-l-4 border-[#1c4872] dark:border-sky-400 bg-[#eef5fa] dark:bg-[#132338]">
+        <h3 className="text-xs font-bold tracking-wide uppercase text-[#1c4872] dark:text-sky-300 mb-1">
           Bottom line
         </h3>
         <MarkdownRenderer content={v2.bottom_line} renderTerm={renderTerm} />
