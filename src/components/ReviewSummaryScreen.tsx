@@ -8,6 +8,7 @@ import {
   Flag,
   Home,
   Moon,
+  Play,
   RotateCcw,
   Sun,
   XCircle,
@@ -18,6 +19,7 @@ import {
   formatOvertime,
   formatTime,
 } from '../utils/examEngine';
+import { ScoreReport } from './ScoreReport';
 
 type ReviewFilter = 'all' | 'unanswered' | 'marked' | 'incorrect';
 
@@ -25,13 +27,15 @@ interface ReviewSummaryScreenProps {
   exam: LoadedExam;
   session: ExamSessionState;
   questionMap: Map<string, Question>;
-  mode: 'in_block_review' | 'final_summary';
+  mode: 'in_block_review' | 'final_summary' | 'interim';
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onSelectQuestion: (blockIndex: number, itemIndex: number) => void;
   onReturnToActiveBlock?: () => void;
   onSubmitActiveBlock?: () => void;
   onOpenAnalytics?: () => void;
+  /** interim mode: leave the mid-exam review and continue the exam */
+  onResumeExam?: () => void;
   onReturnHome: () => void;
   onResetAndRestart: () => void;
 }
@@ -47,9 +51,12 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
   onReturnToActiveBlock,
   onSubmitActiveBlock,
   onOpenAnalytics,
+  onResumeExam,
   onReturnHome,
   onResetAndRestart,
 }) => {
+  const isInterim = mode === 'interim';
+  const [view, setView] = useState<'report' | 'items'>('report');
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<number | 'all'>(
     mode === 'in_block_review' ? session.currentBlockIndex : 'all'
@@ -75,8 +82,11 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
       if (mode === 'in_block_review' && bIdx !== session.currentBlockIndex) {
         return;
       }
+      if (isInterim && blk.status !== 'completed') {
+        return;
+      }
       if (
-        mode === 'final_summary' &&
+        mode !== 'in_block_review' &&
         selectedBlockFilter !== 'all' &&
         bIdx !== selectedBlockFilter
       ) {
@@ -106,7 +116,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
     });
 
     return list;
-  }, [session, questionMap, mode, selectedBlockFilter]);
+  }, [session, questionMap, mode, selectedBlockFilter, isInterim]);
 
   const filteredItems = useMemo(() => {
     return flattenedItems.filter((entry) => {
@@ -118,8 +128,14 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
   }, [flattenedItems, filter]);
 
   const isFinal = mode === 'final_summary';
+  const revealsResults = isFinal || isInterim;
   const showCorrectness =
-    isFinal || session.config.examMode === 'tutor';
+    revealsResults || session.config.examMode === 'tutor';
+  const completedBlocks = session.blocks.filter((b) => b.status === 'completed');
+  const resumeLabel =
+    session.midReview?.resumePhase === 'exam'
+      ? `Resume Block ${session.midReview.blockIndex + 1}`
+      : `Continue to Block ${Math.min(session.blocks.length, (session.midReview?.blockIndex ?? 0) + 2)}`;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-[#0c1420] text-slate-900 dark:text-slate-100">
@@ -127,7 +143,16 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
       <header className="bg-[#00466e] dark:bg-[#082c45] text-white border-b border-[#003452]">
         <div className="max-w-6xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            {mode === 'in_block_review' && onReturnToActiveBlock ? (
+            {isInterim && onResumeExam ? (
+              <button
+                type="button"
+                onClick={onResumeExam}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-white text-[#00466e] text-xs font-bold hover:bg-sky-50 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5 fill-current" aria-hidden="true" />
+                {resumeLabel}
+              </button>
+            ) : mode === 'in_block_review' && onReturnToActiveBlock ? (
               <button
                 type="button"
                 onClick={onReturnToActiveBlock}
@@ -149,6 +174,8 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
             <span className="text-sm font-semibold truncate">
               {isFinal
                 ? `${exam.title} — Score Summary & Review`
+                : isInterim
+                ? `${exam.title} — Mid-Exam Review (${completedBlocks.length} of ${session.blocks.length} blocks done)`
                 : `Item Review — Block ${session.currentBlockIndex + 1} of ${session.blocks.length}`}
             </span>
           </div>
@@ -191,8 +218,50 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
       </header>
 
       <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-8 space-y-8">
+        {isInterim && (
+          <div className="p-4 rounded-md border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 text-sm text-amber-900 dark:text-amber-100">
+            Your exam is paused. You are reviewing the {completedBlocks.length} block
+            {completedBlocks.length === 1 ? '' : 's'} you already submitted; no timer runs here.
+            Blocks you have not finished stay hidden. Press <strong>{resumeLabel}</strong> when you are ready.
+          </div>
+        )}
+
+        {revealsResults && (
+          <div role="tablist" className="flex gap-1 p-1 w-fit bg-slate-200/70 dark:bg-slate-800 rounded-md">
+            {(
+              [
+                ['report', 'Score report'],
+                ['items', 'Review items'],
+              ] as ['report' | 'items', string][]
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={view === id}
+                onClick={() => setView(id)}
+                className={`px-4 py-1.5 text-sm font-medium rounded cursor-pointer ${
+                  view === id
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {revealsResults && view === 'report' && (
+          <ScoreReport
+            exam={exam}
+            session={session}
+            scope={isFinal ? 'final' : 'interim'}
+            onOpenQuestion={onSelectQuestion}
+          />
+        )}
         {/* Final Score Summary Metrics */}
-        {isFinal && (
+        {isFinal && view === 'items' && (
           <>
             <section className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30]">
@@ -331,11 +400,12 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
         )}
 
         {/* Question Grid & Filter Bar */}
+        {(!revealsResults || view === 'items') && (
         <section className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-0.5">
               <h2 className="text-base font-semibold text-slate-900 dark:text-white">
-                {isFinal
+                {revealsResults
                   ? 'Click any item to review explanation'
                   : 'Click any item to return to it'}
               </h2>
@@ -346,7 +416,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
 
             <div className="flex flex-wrap items-center gap-3">
               {/* Block filter (for multi-block final summary) */}
-              {isFinal && session.blocks.length > 1 && (
+              {revealsResults && session.blocks.length > 1 && (
                 <select
                   aria-label="Filter by block"
                   value={selectedBlockFilter}
@@ -358,7 +428,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                   className="px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
                 >
                   <option value="all">All Blocks</option>
-                  {session.blocks.map((b) => (
+                  {session.blocks.filter((b) => !isInterim || b.status === 'completed').map((b) => (
                     <option key={b.blockIndex} value={b.blockIndex}>
                       Block {b.blockIndex + 1}
                     </option>
@@ -411,7 +481,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                 const isTutorChecked = Boolean(
                   session.checkedQuestions[entry.question.id]
                 );
-                const revealResult = isFinal || isTutorChecked;
+                const revealResult = revealsResults || isTutorChecked;
 
                 return (
                   <button
@@ -424,7 +494,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-slate-900 dark:text-white tabular-nums">
-                        {session.blocks.length > 1 && isFinal
+                        {session.blocks.length > 1 && revealsResults
                           ? `B${entry.blockIndex + 1} · Q${entry.itemIndex + 1}`
                           : `Item ${entry.itemIndex + 1}`}
                       </span>
@@ -481,6 +551,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
             </div>
           )}
         </section>
+        )}
       </main>
     </div>
   );

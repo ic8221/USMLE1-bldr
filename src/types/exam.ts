@@ -33,6 +33,25 @@ export interface Question {
   subject?: string;
   system?: string;
   topic?: string;
+  /** Per-question study tags merged into nbme_bank_fixed (system, discipline, AnKing, video). */
+  tags?: QuestionTags;
+}
+
+export interface QuestionVideo {
+  source?: string;
+  title: string;
+  url: string;
+}
+
+export interface QuestionTags {
+  system?: string;
+  discipline?: string;
+  topic?: string;
+  tested_concept?: string;
+  task_type?: string;
+  anking_note_ids?: number[];
+  anking_search?: string;
+  video?: QuestionVideo | null;
 }
 
 export interface LoadedExam {
@@ -74,7 +93,18 @@ export interface BlockState {
   completedAt?: number;
 }
 
-export type SessionPhase = 'exam' | 'break' | 'summary' | 'review';
+/**
+ * 'interim' = mid-exam review grid of completed blocks (the exam is not over).
+ * 'review' with `midReview` set = reviewing a completed block's explanations mid-exam.
+ */
+export type SessionPhase = 'exam' | 'break' | 'summary' | 'review' | 'interim';
+
+/** Where to send the student back to after a mid-exam review of completed blocks. */
+export interface MidReviewState {
+  resumePhase: 'exam' | 'break';
+  blockIndex: number;
+  itemIndex: number;
+}
 
 export interface ExamSessionState {
   examId: string;
@@ -89,6 +119,9 @@ export interface ExamSessionState {
   highlights: Record<string, HighlightRange[]>; // question.id -> ranges
   checkedQuestions: Record<string, boolean>; // tutor mode revealed questions
   questionNotes?: Record<string, string>; // per-question notes (drives USMLE sidebar pencil icon)
+  questionSeconds?: Record<string, number>; // seconds spent on each question (pacing analysis)
+  firstAnswers?: Record<string, string>; // first choice picked (answer-change analysis)
+  midReview?: MidReviewState; // set while reviewing completed blocks before the exam ends
   remainingBreakSeconds: number;
   breakOvertimeSeconds: number;
   breakRunning: boolean;
@@ -129,6 +162,13 @@ export interface AnalyticsItemRecord {
   blockCompleted: boolean;
   stemPreview: string;
   educationalObjective: string;
+  taskType?: string;
+  testedConcept?: string;
+  ankingSearch?: string;
+  videoUrl?: string;
+  videoTitle?: string;
+  secondsSpent?: number;
+  firstAnswer?: string;
 }
 
 export interface AnalyticsBlockRecord {

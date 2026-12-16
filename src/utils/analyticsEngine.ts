@@ -6,6 +6,11 @@ import {
   LoadedExam,
   Question,
 } from '../types/exam';
+import {
+  normalizeDiscipline,
+  normalizeSystem,
+  normalizeTaskType,
+} from './scoreModel';
 
 export type AnalyticsDimension = 'discipline' | 'system';
 export type AnalyticsScope = 'completed_blocks' | 'all_answered';
@@ -15,17 +20,6 @@ export interface QuestionClassification {
   discipline: string;
   system: string;
 }
-
-const DISCIPLINE_ALIASES: [RegExp, string][] = [
-  [/pharm/i, 'Pharmacology'],
-  [/physio/i, 'Physiology'],
-  [/patho/i, 'Pathology'],
-  [/micro|virol|bacter|parasit|mycol|infect/i, 'Microbiology'],
-  [/immun|allerg/i, 'Immunology'],
-  [/biochem|genet|metabol|molec|cell bio/i, 'Biochemistry & Genetics'],
-  [/anat|embryo|histol|neuroanat/i, 'Anatomy & Embryology'],
-  [/biostat|epidem|ethic|behav|psych|public health/i, 'Behavioral & Biostatistics'],
-];
 
 const DISCIPLINE_KEYWORDS: { discipline: string; patterns: RegExp[] }[] = [
   {
@@ -135,18 +129,6 @@ const SYSTEM_KEYWORDS: { system: string; patterns: RegExp[] }[] = [
   },
 ];
 
-function normalizeExplicitDiscipline(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return 'General Principles';
-  for (const [regex, canonical] of DISCIPLINE_ALIASES) {
-    if (regex.test(trimmed)) return canonical;
-  }
-  return trimmed
-    .split(/\s+/)
-    .map((w) => (w.length > 0 ? w[0].toUpperCase() + w.slice(1) : w))
-    .join(' ');
-}
-
 function scorePatterns(text: string, patterns: RegExp[]): number {
   let score = 0;
   for (const pattern of patterns) {
@@ -163,8 +145,11 @@ function scorePatterns(text: string, patterns: RegExp[]): number {
  */
 export function classifyQuestion(question: Question): QuestionClassification {
   const explicitDisciplineRaw =
-    question.discipline || question.category || question.subject;
-  const explicitSystemRaw = question.system;
+    question.tags?.discipline ||
+    question.discipline ||
+    question.category ||
+    question.subject;
+  const explicitSystemRaw = question.tags?.system || question.system;
 
   const corpus = [
     question.educational_objective || '',
@@ -175,7 +160,7 @@ export function classifyQuestion(question: Question): QuestionClassification {
 
   let discipline: string;
   if (explicitDisciplineRaw && explicitDisciplineRaw.trim().length > 0) {
-    discipline = normalizeExplicitDiscipline(explicitDisciplineRaw);
+    discipline = normalizeDiscipline(explicitDisciplineRaw);
   } else {
     let bestDiscipline = 'Pathology';
     let bestScore = 0;
@@ -186,12 +171,12 @@ export function classifyQuestion(question: Question): QuestionClassification {
         bestDiscipline = bucket.discipline;
       }
     }
-    discipline = bestScore > 0 ? bestDiscipline : 'General Principles';
+    discipline = normalizeDiscipline(bestScore > 0 ? bestDiscipline : '');
   }
 
   let system: string;
   if (explicitSystemRaw && explicitSystemRaw.trim().length > 0) {
-    system = explicitSystemRaw.trim();
+    system = normalizeSystem(explicitSystemRaw);
   } else {
     let bestSystem = 'General Principles';
     let bestScore = 0;
@@ -202,10 +187,18 @@ export function classifyQuestion(question: Question): QuestionClassification {
         bestSystem = bucket.system;
       }
     }
-    system = bestScore > 0 ? bestSystem : 'General Principles';
+    system = normalizeSystem(bestScore > 0 ? bestSystem : '');
   }
 
   return { discipline, system };
+}
+
+/** True once the whole exam is over (not during a mid-exam review of completed blocks). */
+export function isExamFinished(session: ExamSessionState): boolean {
+  return (
+    session.phase === 'summary' ||
+    (session.phase === 'review' && !session.midReview)
+  );
 }
 
 function buildStemPreview(stem: string): string {
@@ -233,10 +226,11 @@ export function buildAttemptSnapshot(
     let answered = 0;
     let correct = 0;
     let incorrect = 0;
+    // Blocks never started (exam ended early) are left out of scoring rather
+    // than counted as all-wrong, so the report reflects what was attempted.
     const isBlockCompleted =
       blk.status === 'completed' ||
-      session.phase === 'summary' ||
-      session.phase === 'review';
+      (isExamFinished(session) && blk.status !== 'not_started');
 
     blk.questionIds.forEach((qid, itemIdx) => {
       const q = qMap.get(qid);
@@ -262,7 +256,7 @@ export function buildAttemptSnapshot(
         itemNumber: q.item_number,
         discipline,
         system,
-        topic: q.topic,
+        topic: q.tags?.topic || q.topic,
         userAnswer,
         correctAnswer: q.correct_answer,
         isAnswered,
@@ -270,6 +264,13 @@ export function buildAttemptSnapshot(
         blockCompleted: isBlockCompleted,
         stemPreview: buildStemPreview(q.stem),
         educationalObjective: q.educational_objective || '',
+        taskType: normalizeTaskType(q.tags?.task_type),
+        testedConcept: q.tags?.tested_concept,
+        ankingSearch: q.tags?.anking_search,
+        videoUrl: q.tags?.video?.url,
+        videoTitle: q.tags?.video?.title,
+        secondsSpent: session.questionSeconds?.[qid],
+        firstAnswer: session.firstAnswers?.[qid],
       });
     });
 
