@@ -6,7 +6,6 @@ import {
   LoadedExam,
   Question,
 } from '../types/exam';
-import { isUnscoredBlock } from './examEngine';
 import {
   normalizeDiscipline,
   normalizeSystem,
@@ -231,7 +230,7 @@ export function buildAttemptSnapshot(
     // than counted as all-wrong, so the report reflects what was attempted.
     const isBlockCompleted =
       blk.status === 'completed' ||
-      (isExamFinished(session) && !isUnscoredBlock(blk, session.answers));
+      (isExamFinished(session) && blk.status !== 'not_started');
 
     blk.questionIds.forEach((qid, itemIdx) => {
       const q = qMap.get(qid);

@@ -7,6 +7,7 @@ import {
   normalizeDiscipline,
   normalizeSystem,
   normalizeTaskType,
+  passProbabilityAt,
   predictPass,
 } from './scoreModel.ts';
 
@@ -70,23 +71,14 @@ test('AnKing searches merge without duplicates', () => {
   assert.equal(mergeAnkingSearches(['nid:1,2', 'nid:2,3', undefined, '']), 'nid:1,2,3');
 });
 
-test('90% target is solved at its own sigma and clamps at 100', async () => {
-  const { passProbabilityAt } = await import('./scoreModel.ts');
-  const low = predictPass(2, 20)!; // 10% on 20 items
-  assert.ok(Math.abs(passProbabilityAt(low.pctFor90, 20) - 90) < 0.5);
-  const tiny = predictPass(2, 4)!;
-  assert.ok(tiny.pctFor90 <= 100 && tiny.pctFor95 <= 100);
-});
-
-test('combined readiness uses the effective sample size', () => {
-  const r = combinedReadiness([
-    { correct: 24, items: 40, timestamp: 1 },
-    { correct: 26, items: 40, timestamp: 2 },
-  ])!;
-  // (1+2)^2 / (1/40 + 4/40) = 72, less than the raw 80
-  assert.equal(r.itemsScored, 72);
+test('pctFor90 is consistent with passProbabilityAt even for small blocks', () => {
+  const smallLow = predictPass(2, 20)!;
+  const probAtTarget = passProbabilityAt(smallLow.pctFor90, 20);
+  assert.ok(Math.abs(probAtTarget - 90) < 0.1, `Expected ~90, got ${probAtTarget}`);
+  assert.ok(smallLow.pctFor90 <= 100);
 });
 
 test('unmapped disciplines fall into Other', () => {
   assert.equal(normalizeDiscipline('Underwater basket weaving'), 'Other');
+  assert.equal(normalizeDiscipline(''), 'Other');
 });

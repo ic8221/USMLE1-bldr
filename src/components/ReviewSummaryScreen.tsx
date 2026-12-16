@@ -18,7 +18,6 @@ import {
   computeExamSummary,
   formatOvertime,
   formatTime,
-  isUnscoredBlock,
 } from '../utils/examEngine';
 import { ScoreReport } from './ScoreReport';
 
@@ -29,6 +28,8 @@ interface ReviewSummaryScreenProps {
   session: ExamSessionState;
   questionMap: Map<string, Question>;
   mode: 'in_block_review' | 'final_summary' | 'interim';
+  activeTab?: 'report' | 'items';
+  onChangeTab?: (tab: 'report' | 'items') => void;
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onSelectQuestion: (blockIndex: number, itemIndex: number) => void;
@@ -46,6 +47,8 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
   session,
   questionMap,
   mode,
+  activeTab,
+  onChangeTab,
   darkMode,
   onToggleDarkMode,
   onSelectQuestion,
@@ -57,22 +60,11 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
   onResetAndRestart,
 }) => {
   const isInterim = mode === 'interim';
-  // Remember the chosen tab per exam so returning from an item keeps it
-  const viewKey = `nbme:reviewView:${exam.exam_id}`;
-  const [view, setViewState] = useState<'report' | 'items'>(() => {
-    try {
-      return sessionStorage.getItem(viewKey) === 'items' ? 'items' : 'report';
-    } catch {
-      return 'report';
-    }
-  });
+  const [localView, setLocalView] = useState<'report' | 'items'>('report');
+  const view = activeTab ?? localView;
   const setView = (next: 'report' | 'items') => {
-    setViewState(next);
-    try {
-      sessionStorage.setItem(viewKey, next);
-    } catch {
-      // storage unavailable: keep in memory only
-    }
+    setLocalView(next);
+    onChangeTab?.(next);
   };
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<number | 'all'>(
@@ -102,8 +94,11 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
       if (isInterim && blk.status !== 'completed') {
         return;
       }
-      // Never-started blocks (exam ended early) are not scored or revealed
-      if (mode === 'final_summary' && isUnscoredBlock(blk, session.answers)) {
+      if (
+        mode === 'final_summary' &&
+        blk.status === 'not_started' &&
+        !blk.questionIds.some((id) => Boolean(session.answers[id]))
+      ) {
         return;
       }
       if (
@@ -386,10 +381,14 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                           Block {blk.blockIndex + 1}
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-white">
-                          {blk.status === 'not_started' && blk.answered === 0 ? '—' : `${blk.percent}%`}
+                          {blk.status === 'not_started' && blk.answered === 0
+                            ? '—'
+                            : `${blk.percent}%`}
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-300">
-                          {blk.correct} / {blk.totalQuestions}
+                          {blk.status === 'not_started' && blk.answered === 0
+                            ? `— / ${blk.totalQuestions}`
+                            : `${blk.correct} / ${blk.totalQuestions}`}
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-300">
                           {formatTime(blk.elapsedSeconds)}
@@ -450,7 +449,12 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                 >
                   <option value="all">All Blocks</option>
                   {session.blocks
-                    .filter((b) => (isInterim ? b.status === 'completed' : !isUnscoredBlock(b, session.answers)))
+                    .filter((b) =>
+                      isInterim
+                        ? b.status === 'completed'
+                        : b.status !== 'not_started' ||
+                          b.questionIds.some((id) => Boolean(session.answers[id]))
+                    )
                     .map((b) => (
                     <option key={b.blockIndex} value={b.blockIndex}>
                       Block {b.blockIndex + 1}

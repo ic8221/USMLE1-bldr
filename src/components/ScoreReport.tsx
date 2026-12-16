@@ -24,7 +24,7 @@ import {
   predictPass,
   STEP1_PASSING_SCORE,
 } from '../utils/scoreModel';
-import { copyText, safeUrl } from '../utils/studyLinks';
+import { copyText, isSafeExternalUrl } from '../utils/studyLinks';
 
 type Dimension = 'system' | 'discipline' | 'taskType';
 
@@ -78,7 +78,7 @@ function CopyButton({
 }
 
 /** Pass-likelihood curve: x = percent correct, y = P(pass). */
-function PassCurve({ pct, items, showMarker = true }: { pct: number; items: number; showMarker?: boolean }) {
+function PassCurve({ pct, items }: { pct: number; items: number }) {
   const W = 420;
   const H = 150;
   const pad = { l: 34, r: 10, t: 10, b: 26 };
@@ -102,15 +102,11 @@ function PassCurve({ pct, items, showMarker = true }: { pct: number; items: numb
         <text key={v} x={sx(v)} y={H - 8} textAnchor="middle" className="fill-slate-500 dark:fill-slate-400" fontSize="9">{v}%</text>
       ))}
       <polyline points={pts.join(' ')} fill="none" className="stroke-[#1a73b8] dark:stroke-sky-400" strokeWidth="2" />
-      {showMarker && (
-        <line x1={sx(clamped)} x2={sx(clamped)} y1={pad.t} y2={H - pad.b} className="stroke-slate-400" strokeDasharray="2 3" />
-      )}
-      {showMarker && (<>
+      <line x1={sx(clamped)} x2={sx(clamped)} y1={pad.t} y2={H - pad.b} className="stroke-slate-400" strokeDasharray="2 3" />
       <circle cx={sx(clamped)} cy={sy(you)} r="5" className="fill-[#00466e] dark:fill-sky-300 stroke-white" strokeWidth="2" />
       <text x={sx(clamped) + (clamped > 75 ? -8 : 8)} y={sy(you) + (you > 85 ? 14 : -8)} textAnchor={clamped > 75 ? 'end' : 'start'} fontSize="10" fontWeight="700" className="fill-slate-800 dark:fill-slate-100">
         You
       </text>
-      </>)}
     </svg>
   );
 }
@@ -129,7 +125,7 @@ function ProfileBar({ row, overall }: { row: CategoryProfileRow; overall: number
       <div className="truncate font-medium text-slate-800 dark:text-slate-200" title={row.name}>
         {row.name}
       </div>
-      <div className="relative h-4 overflow-hidden rounded-sm bg-slate-100 dark:bg-slate-800" title={`95% range ${Math.round(row.ciLow)}–${Math.round(row.ciHigh)}%`}>
+      <div className="relative h-4 rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden" title={`95% range ${Math.round(row.ciLow)}–${Math.round(row.ciHigh)}%`}>
         <div className={`absolute inset-y-1 left-0 rounded-sm ${barColor}`} style={{ width: `${row.accuracy}%` }} />
         <div className="absolute top-1/2 h-[2px] -translate-y-1/2 bg-slate-500/70 dark:bg-slate-300/70" style={{ left: `${row.ciLow}%`, width: `${Math.max(1, row.ciHigh - row.ciLow)}%` }} />
         <div className="absolute inset-y-0 w-[2px] bg-[#00466e] dark:bg-sky-300" style={{ left: `${overall}%` }} aria-hidden="true" />
@@ -220,7 +216,12 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
   const avgWrong = avg(timed.filter((i) => !i.isCorrect && i.isAnswered));
   const rushedMisses = timed.filter((i) => !i.isCorrect && (i.secondsSpent ?? 0) < 40).length;
   const sinkMisses = timed.filter((i) => !i.isCorrect && (i.secondsSpent ?? 0) > 150).length;
-  const changed = items.filter((i) => i.firstAnswer && i.userAnswer && i.firstAnswer !== i.userAnswer);
+  const changed = items.filter(
+    (i) =>
+      i.firstAnswer &&
+      i.userAnswer &&
+      i.firstAnswer.toUpperCase() !== i.userAnswer.toUpperCase()
+  );
   const rightToWrong = changed.filter(
     (i) => i.firstAnswer!.toUpperCase() === i.correctAnswer.toUpperCase()
   ).length;
@@ -239,10 +240,8 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
 
   const thin = total < 80;
   const tooFew = total < 20;
-  const shownProb = Math.round(prediction.passProbability);
-  const target90 = Math.min(100, Math.ceil(prediction.pctFor90));
-  const target95 = Math.min(100, Math.ceil(prediction.pctFor95));
-  const anyVideo = studyList.some((m) => safeUrl(m.videoUrl));
+  const roundedProb = Math.round(prediction.passProbability);
+  const hasStudyVideos = studyList.some((m) => isSafeExternalUrl(m.videoUrl));
 
   return (
     <div className="space-y-6" data-testid="score-report">
@@ -274,17 +273,17 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
           </button>
         </div>
 
-        <div className="mt-4 grid lg:grid-cols-[1fr_1.15fr] gap-6 items-center">
+        <div className={`mt-4 grid ${tooFew ? '' : 'lg:grid-cols-[1fr_1.15fr]'} gap-6 items-center`}>
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               {tooFew ? (
                 <div className="text-sm text-slate-600 dark:text-slate-300">
-                  Answer at least 20 questions for a pass estimate (only {total} scored so far).
+                  Answer at least 20 questions for a pass estimate and 3-digit score range (only {total} scored so far).
                 </div>
               ) : (
                 <>
                   <div className={`text-5xl font-bold font-mono tabular-nums ${TIER_STYLES[prediction.tier]}`}>
-                    {Math.round(prediction.passProbability)}%
+                    {roundedProb}%
                   </div>
                   <div className={`text-sm font-semibold ${TIER_STYLES[prediction.tier]}`}>{prediction.tierLabel}</div>
                 </>
@@ -311,23 +310,19 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                   </div>
                 </div>
                 <div className="col-span-2 text-xs rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-3 text-slate-700 dark:text-slate-200 leading-relaxed">
-                  {shownProb >= 95 ? (
-                    <>You are past the 95% line. Keep scores here on your next forms.</>
-                  ) : shownProb >= 90 ? (
+                  {roundedProb >= 90 ? (
                     <>
-                      You are above the 90% line. About <strong>{target95}% correct</strong> gets you to 95%.
-                    </>
-                  ) : prediction.pctFor90 >= 100 ? (
-                    <>
-                      With only {total} items scored, even a perfect score would not show a 90% pass likelihood. Finish more
-                      blocks.
+                      You are above the 90% line ({prediction.pctFor90.toFixed(0)}% correct). Keep it there on your next form;
+                      {prediction.pctFor95 > overallPct
+                        ? ` ${prediction.pctFor95.toFixed(1)}% correct gets you to 95%.`
+                        : ' you are past the 95% line too.'}
                     </>
                   ) : (
                     <>
                       To reach a <strong>90%</strong> pass likelihood you need about{' '}
-                      <strong>{target90}% correct</strong>: roughly{' '}
-                      <strong>{prediction.itemsNeededFor90} more questions</strong> right out of {total}. The high-yield fixes
-                      below are where those points are cheapest.
+                      <strong>{prediction.pctFor90.toFixed(0)}% correct</strong>: roughly{' '}
+                      <strong>{prediction.itemsNeededFor90} more questions</strong> right out of {total}. The high-yield fixes below
+                      are where those points are cheapest.
                     </>
                   )}
                   {thin && (
@@ -339,12 +334,14 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
               </>
             )}
           </div>
-          <div>
-            <PassCurve pct={overallPct} items={total} showMarker={!tooFew} />
-            <div className="text-[10px] text-slate-500 dark:text-slate-400 text-center -mt-1">
-              Percent correct → pass likelihood (dashed line = 90%)
+          {!tooFew && (
+            <div>
+              <PassCurve pct={overallPct} items={total} />
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 text-center -mt-1">
+                Percent correct → pass likelihood (dashed line = 90%)
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {showMethod && (
@@ -403,10 +400,10 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                   </div>
                   <div className="text-xs text-slate-600 dark:text-slate-300 tabular-nums">
                     {f.correct}/{f.total} correct ({Math.round(f.accuracy)}%) · {(f.examWeight * 100).toFixed(0)}% of an NBME ·
-                    raising it to 80% ≈ <strong>+{f.gainPoints.toFixed(1)} percentage points</strong> of score
+                    raising it to 80% ≈ <strong>+{f.gainPoints.toFixed(1)}% overall</strong>
                     {!tooFew && (
                       <>
-                        {' '}→ pass likelihood {shownProb}% → <strong>{Math.round(f.passProbAfter)}%</strong>
+                        {' '}→ pass likelihood {roundedProb}% → <strong>{Math.round(f.passProbAfter)}%</strong>
                       </>
                     )}
                   </div>
@@ -557,7 +554,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
             </label>
             <CopyButton
               text={allSearch}
-              label={`Copy AnKing search (${studyList.length} Qs)`}
+              label={allSearch ? `Copy AnKing search (${studyList.length} Qs)` : 'No AnKing tags'}
               className="px-3 py-2 bg-[#00466e] hover:bg-[#00588a] text-white"
             />
           </div>
@@ -608,9 +605,9 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                   </td>
                   <td className="py-2">
                     <div className="flex justify-end gap-1.5">
-                      {safeUrl(m.videoUrl) && (
+                      {isSafeExternalUrl(m.videoUrl) && (
                         <a
-                          href={safeUrl(m.videoUrl)}
+                          href={m.videoUrl}
                           target="_blank"
                           rel="noreferrer"
                           title={m.videoTitle}
@@ -635,7 +632,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
             <p className="py-6 text-center text-sm text-slate-500">No misses in this scope.</p>
           )}
         </div>
-        {anyVideo && (
+        {hasStudyVideos && (
           <p className="mt-3 text-[11px] text-slate-400 flex items-center gap-1">
             <ExternalLink className="w-3 h-3" aria-hidden="true" /> Videos open in a new tab.
           </p>

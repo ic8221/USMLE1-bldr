@@ -97,6 +97,7 @@ const DISCIPLINE_RULES: [RegExp, string][] = [
 export function normalizeDiscipline(raw?: string): string {
   if (!raw || !raw.trim()) return 'Other';
   for (const [re, bucket] of DISCIPLINE_RULES) if (re.test(raw)) return bucket;
+  // Unmapped tags share one bucket (it has no NBME weight, so it never tops the fixes)
   return 'Other';
 }
 
@@ -237,25 +238,16 @@ export function tierFor(prob: number): { tier: ReadinessTier; label: string } {
   return { tier: 'at_risk', label: 'At risk' };
 }
 
-/**
- * Percent correct at which the pass likelihood reaches `prob`, solved with the
- * sigma that applies at that percent (not the student's current one).
- * Returns 100 when the target is out of reach on this many items.
- */
 function pctForProbability(prob: number, items: number): number {
-  const at = (pct: number) => {
-    const predicted = REGRESSION_INTERCEPT + REGRESSION_SLOPE * pct;
-    return normalCdf((predicted - STEP1_PASSING_SCORE) / predictionSigma(pct, items));
-  };
-  if (at(100) < prob) return 100;
   let lo = 0;
   let hi = 100;
+  const probPct = prob * 100;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (at(mid) < prob) lo = mid;
+    if (passProbabilityAt(mid, items) < probPct) lo = mid;
     else hi = mid;
   }
-  return hi;
+  return Math.min(100, (lo + hi) / 2);
 }
 
 export function predictPass(correct: number, items: number): PassPrediction | null {
@@ -305,17 +297,16 @@ export function combinedReadiness(
   if (usable.length === 0) return null;
   let wSum = 0;
   let pctSum = 0;
-  let w2OverN = 0;
+  let varianceDenom = 0;
   usable.forEach((a, i) => {
     const w = i + 1;
     wSum += w;
     pctSum += w * ((a.correct / a.items) * 100);
-    w2OverN += (w * w) / a.items;
+    varianceDenom += (w * w) / a.items;
   });
   const pct = pctSum / wSum;
-  // Effective sample size of a weighted mean of proportions: (sum w)^2 / sum(w^2 / n)
-  const items = Math.round((wSum * wSum) / w2OverN);
-  const pred = predictPass((pct / 100) * items, items)!;
+  const effectiveItems = Math.max(1, Math.round((wSum * wSum) / varianceDenom));
+  const pred = predictPass((pct / 100) * effectiveItems, effectiveItems)!;
   let trend = 0;
   if (usable.length >= 2) {
     const first = (usable[0].correct / usable[0].items) * 100;
