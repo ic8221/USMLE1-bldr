@@ -26,6 +26,8 @@ import {
   computeAnalyticsDashboard,
 } from '../utils/analyticsEngine';
 import { formatOvertime, formatTime } from '../utils/examEngine';
+import { buildAttemptSnapshot } from '../utils/analyticsEngine';
+import { combinedReadiness } from '../utils/scoreModel';
 
 interface AnalyticsDashboardProps {
   exams: LoadedExam[];
@@ -67,6 +69,35 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
       }),
     [exams, activeSessions, persistedHistory, selectedExamId, dimension, scope]
   );
+
+  // Cross-form readiness: recency-weighted pass likelihood over recent attempts
+  const readiness = useMemo(() => {
+    const byId = new Map<string, CompletedAttemptRecord>();
+    for (const r of persistedHistory) byId.set(r.attemptId, r);
+    const examMap = new Map(exams.map((e) => [e.exam_id, e]));
+    for (const sess of activeSessions) {
+      const ex = examMap.get(sess.examId);
+      if (ex) {
+        const snap = buildAttemptSnapshot(ex, sess);
+        byId.set(snap.attemptId, snap);
+      }
+    }
+    const attempts = Array.from(byId.values())
+      .filter((a) => a.examId !== 'nbme_demo')
+      .map((a) => {
+        const done = new Set(a.blocks.filter((b) => b.status === 'completed').map((b) => b.blockIndex));
+        const items = a.items.filter((i) => done.has(i.blockIndex));
+        return {
+          title: a.examTitle,
+          correct: items.filter((i) => i.isCorrect).length,
+          items: items.length,
+          timestamp: a.completedAt ?? a.updatedAt,
+        };
+      })
+      .filter((a) => a.items >= 40);
+    const result = combinedReadiness(attempts);
+    return result ? { ...result, attempts: attempts.sort((x, y) => x.timestamp - y.timestamp).slice(-4) } : null;
+  }, [persistedHistory, activeSessions, exams]);
 
   // If user switches exam or dimension and focusedCategory no longer exists, clear it smoothly
   const activeFocusedCategory = useMemo(() => {
@@ -312,6 +343,52 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           </section>
         ) : (
           <>
+            {readiness && (
+              <section
+                aria-label="Step 1 readiness"
+                data-testid="readiness-panel"
+                className="p-5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131f30] grid md:grid-cols-[auto_1fr] gap-6 items-center"
+              >
+                <div>
+                  <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Step 1 pass likelihood (all forms)</div>
+                  <div
+                    className={`text-4xl font-bold font-mono tabular-nums ${
+                      readiness.passProbability >= 85
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : readiness.passProbability >= 65
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-red-600 dark:text-red-400'
+                    }`}
+                  >
+                    {Math.round(readiness.passProbability)}%
+                  </div>
+                  <div className="text-xs text-slate-600 dark:text-slate-300">
+                    {readiness.tierLabel} · 3-digit equivalent {readiness.predictedScore} ({readiness.scoreLow}–{readiness.scoreHigh})
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {readiness.attempts.map((a, i) => (
+                      <span
+                        key={`${a.title}-${a.timestamp}`}
+                        className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200"
+                      >
+                        {i + 1}. {a.title.replace(/^NBME\s+/i, 'NBME ')}: {Math.round((a.correct / a.items) * 100)}%
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Uses your last {readiness.attemptsUsed} form{readiness.attemptsUsed === 1 ? '' : 's'} (40+ scored items each), newer
+                    forms weighted more.
+                    {readiness.attemptsUsed >= 2 &&
+                      ` Trend: ${readiness.trendPerAttempt >= 0 ? '+' : ''}${readiness.trendPerAttempt.toFixed(1)} points per form.`}{' '}
+                    Same model as the exam score report: Step 1 pass = 196; percent correct mapped with the published Free 120
+                    regression.
+                  </p>
+                </div>
+              </section>
+            )}
+
             {/* 1. Top KPI Summary Row */}
             <section
               aria-label="Overall Performance Metrics"

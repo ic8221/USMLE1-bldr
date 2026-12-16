@@ -20,11 +20,11 @@ test('classifyQuestion respects explicit discipline/system tags on Demo Exam', (
   const c3 = classifyQuestion(DEMO_QUESTIONS[2]);
 
   assert.equal(c1.discipline, 'Pharmacology');
-  assert.equal(c1.system, 'Endocrine & Metabolic');
+  assert.equal(c1.system, 'Endocrine');
   assert.equal(c2.discipline, 'Pathology');
-  assert.equal(c2.system, 'Musculoskeletal & Rheumatology');
+  assert.equal(c2.system, 'Musculoskeletal & Skin');
   assert.equal(c3.discipline, 'Physiology');
-  assert.equal(c3.system, 'Pulmonary & Critical Care');
+  assert.equal(c3.system, 'Respiratory');
 });
 
 test('classifyQuestion infers USMLE discipline and organ system when local JSON omits tags', () => {
@@ -42,7 +42,7 @@ test('classifyQuestion infers USMLE discipline and organ system when local JSON 
 
   const result = classifyQuestion(untaggedMicro);
   assert.equal(result.discipline, 'Microbiology');
-  assert.equal(result.system, 'Neurology & Psychiatry');
+  assert.equal(result.system, 'Nervous System & Special Senses');
 });
 
 test('computeAnalyticsDashboard identifies weak areas across completed blocks and exams', () => {
@@ -172,4 +172,21 @@ test('computeAnalyticsDashboard returns safe empty metrics with no completed ses
   assert.equal(empty.categoryBreakdown.length, 0);
   assert.equal(empty.weakAreas.length, 0);
   assert.equal(empty.missedItems.length, 0);
+});
+
+test('mid-exam review does not mark unfinished blocks as completed', () => {
+  const exam: LoadedExam = { ...DEMO_EXAM };
+  const config = { ...createDefaultExamConfig(exam.questions), questionsPerBlock: 1, totalBlocks: 3 };
+  let session = createExamSession(exam, config, 1000);
+  session = completeCurrentBlock(session, false, 2000); // block 1 done -> break
+  const reviewing = {
+    ...session,
+    phase: 'review' as const,
+    midReview: { resumePhase: 'break' as const, blockIndex: 0, itemIndex: 0 },
+  };
+  const snap = buildAttemptSnapshot(exam, reviewing);
+  assert.equal(snap.blocks.filter((b) => b.status === 'completed').length, 1);
+  // ended early: the never-started blocks stay out of scoring
+  const finished = buildAttemptSnapshot(exam, { ...reviewing, midReview: undefined });
+  assert.equal(finished.blocks.filter((b) => b.status === 'completed').length, 1);
 });

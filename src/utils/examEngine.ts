@@ -452,7 +452,7 @@ export function computeProgressBadge(
   const answeredCount = allIds.filter((id) => Boolean(session.answers[id])).length;
   const allCompleted =
     session.phase === 'summary' ||
-    session.phase === 'review' ||
+    (session.phase === 'review' && !session.midReview) ||
     session.blocks.every((b) => b.status === 'completed');
 
   if (allCompleted) {

@@ -6,6 +6,7 @@ import {
   Calculator,
   CheckCircle2,
   ChevronDown,
+  Clipboard,
   Contrast,
   Eraser,
   Flag,
@@ -16,8 +17,10 @@ import {
   Pause,
   Pencil,
   Play,
+  PlayCircle,
   Settings,
   SunMedium,
+  TriangleAlert,
   X,
   XCircle,
   ZoomIn,
@@ -30,6 +33,8 @@ import {
   QuestionImage,
 } from '../types/exam';
 import { formatOvertime, formatTime } from '../utils/examEngine';
+import { buildIssueUrl, copyText, ISSUE_KINDS } from '../utils/studyLinks';
+import { ExamMode, TimerMode } from '../types/exam';
 import { CalculatorModal } from './CalculatorModal';
 import { ImageLightbox } from './ImageLightbox';
 import { LabValuesDrawer } from './LabValuesDrawer';
@@ -61,6 +66,11 @@ interface ExamWorkspaceProps {
   onEndBlock: () => void;
   onChangeNotes: (next: string) => void;
   onReturnToSummary: () => void;
+  /** Switch timed/tutor and strict/overrun while the exam is running. */
+  onChangeExamMode?: (mode: ExamMode) => void;
+  onChangeTimerMode?: (mode: TimerMode) => void;
+  /** Pause and review already-submitted blocks before the exam ends. */
+  onOpenMidReview?: () => void;
 }
 
 const TEXT_SCALE_OPTIONS = [100, 125, 150, 200] as const;
@@ -181,7 +191,12 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
   onEndBlock,
   onChangeNotes,
   onReturnToSummary,
+  onChangeExamMode,
+  onChangeTimerMode,
+  onOpenMidReview,
 }) => {
+  const [issueMenuOpen, setIssueMenuOpen] = useState(false);
+  const [copiedSearch, setCopiedSearch] = useState(false);
   const [rightDrawer, setRightDrawer] = useState<'none' | 'labs' | 'notes'>('none');
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -216,6 +231,10 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
   const isTutorChecked = question ? Boolean(session.checkedQuestions[question.id]) : false;
   const isChoiceLocked = isReviewMode || isTutorChecked;
 
+  useEffect(() => {
+    setIssueMenuOpen(false);
+  }, [currentQuestionId]);
+
   // Authentic USMLE Keyboard Controls: A-F select choices, Esc closes dialogs/menus
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -224,6 +243,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
         setOverviewOpen(false);
         setConfirmEndBlockOpen(false);
         setCalculatorOpen(false);
+        setIssueMenuOpen(false);
         return;
       }
 
@@ -323,6 +343,12 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
   const hasPrevious = session.currentItemIndex > 0;
   const hasNext = session.currentItemIndex < blockTotal - 1;
+
+  const completedBlockCount = session.blocks.filter((b) => b.status === 'completed').length;
+  const isMidReview = isReviewMode && Boolean(session.midReview);
+  const summaryLabel = isMidReview ? 'Mid-Exam Review' : 'Score Summary';
+  const currentBlockAtZero = currentBlock.remainingSeconds === 0;
+  const tags = question.tags;
 
   const isCorrectUserAnswer =
     Boolean(currentAnswer) &&
@@ -682,6 +708,74 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     </div>
                   </div>
 
+                  {/* Testing mode: switchable mid-exam */}
+                  {!isReviewMode && (onChangeExamMode || onChangeTimerMode) && (
+                    <div className="p-3 space-y-2" data-testid="testing-mode-settings">
+                      <div className="text-xs font-bold text-[#00466e] dark:text-sky-300">
+                        Testing Mode
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(['timed', 'tutor'] as ExamMode[]).map((m) => (
+                          <button
+                            key={m}
+                            type="button"
+                            onClick={() => onChangeExamMode?.(m)}
+                            className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer ${
+                              session.config.examMode === m
+                                ? 'border-[#00466e] bg-[#00466e] text-white'
+                                : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {m === 'timed' ? 'Timed (exam)' : 'Tutor'}
+                          </button>
+                        ))}
+                      </div>
+                      {session.config.examMode === 'timed' && (
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(['strict', 'overrun'] as TimerMode[]).map((m) => {
+                            const blocked = m === 'strict' && currentBlockAtZero && session.config.timerMode !== 'strict';
+                            return (
+                              <button
+                                key={m}
+                                type="button"
+                                disabled={blocked}
+                                title={blocked ? 'Block time is already used up; switching to strict would end the block' : undefined}
+                                onClick={() => onChangeTimerMode?.(m)}
+                                className={`py-1.5 px-2 text-xs font-semibold rounded-[2px] border transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                                  session.config.timerMode === m
+                                    ? 'border-[#00466e] bg-[#00466e] text-white'
+                                    : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                                }`}
+                              >
+                                {m === 'strict' ? 'Strict timer' : 'Allow overtime'}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <p className="text-[10px] leading-snug text-slate-500 dark:text-slate-400">
+                        Tutor shows a Check Answer button and explanations as you go. Changes apply now and to later blocks.
+                      </p>
+                      {onOpenMidReview && (
+                        <button
+                          type="button"
+                          disabled={completedBlockCount === 0}
+                          onClick={() => {
+                            setSettingsOpen(false);
+                            onOpenMidReview();
+                          }}
+                          className="w-full mt-1 px-2.5 py-2 rounded-[2px] text-left text-xs font-semibold border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                          title={completedBlockCount === 0 ? 'Submit at least one block first' : undefined}
+                        >
+                          Review completed blocks ({completedBlockCount})
+                          <span className="block font-normal text-[10px] text-amber-800/80 dark:text-amber-300/80">
+                            Pauses this block's timer; you can come back to it.
+                          </span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
                   {/* Strikeout Button Visibility + Block Review */}
                   <div className="p-2 space-y-1">
                     <button
@@ -704,7 +798,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                       }}
                       className="w-full px-2.5 py-2 rounded-[2px] text-left text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between cursor-pointer"
                     >
-                      <span>{isReviewMode ? 'Score Summary' : 'Review Block Grid'}</span>
+                      <span>{isReviewMode ? summaryLabel : 'Review Block Grid'}</span>
                       <Grid2x2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
                     </button>
                   </div>
@@ -752,6 +846,45 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 </label>
 
                 <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIssueMenuOpen((o) => !o)}
+                      className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 cursor-pointer"
+                      aria-expanded={issueMenuOpen}
+                      title="Report a broken image, garbled text, wrong key or bad explanation"
+                    >
+                      <TriangleAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                      Report issue
+                    </button>
+                    {issueMenuOpen && (
+                      <div
+                        role="menu"
+                        className="absolute right-0 top-6 z-40 w-72 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl p-1.5 text-xs"
+                      >
+                        <div className="px-2 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                          Opens a prefilled GitHub issue for <span className="font-mono">{question.id}</span>
+                        </div>
+                        {ISSUE_KINDS.map((kind) => (
+                          <a
+                            key={kind}
+                            role="menuitem"
+                            href={buildIssueUrl(exam, question, {
+                              kind,
+                              userAnswer: isReviewMode || isTutorChecked ? currentAnswer : undefined,
+                              location: isReviewMode ? 'review' : 'exam',
+                            })}
+                            target="_blank"
+                            rel="noreferrer"
+                            onClick={() => setIssueMenuOpen(false)}
+                            className="block px-2 py-1.5 rounded-[2px] text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            {kind}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   {questionHighlights.length > 0 && (
                     <button
                       type="button"
@@ -909,7 +1042,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     onClick={onReturnToSummary}
                     className="px-4 py-2 rounded-[2px] bg-[#1a73b8] hover:bg-[#145e98] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
                   >
-                    Return to Score Summary
+                    Return to {summaryLabel}
                   </button>
                 ) : (
                   <button
@@ -966,6 +1099,47 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                       )}
                     </div>
                   </div>
+
+                  {/* Study links: tags, AnKing, video */}
+                  {tags && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="study-links">
+                      {tags.video?.url && (
+                        <a
+                          href={tags.video.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                          {tags.video.source ?? 'Video'}: {tags.video.title}
+                        </a>
+                      )}
+                      {tags.anking_search && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            if (await copyText(tags.anking_search!)) {
+                              setCopiedSearch(true);
+                              window.setTimeout(() => setCopiedSearch(false), 1500);
+                            }
+                          }}
+                          title={tags.anking_search}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold cursor-pointer"
+                        >
+                          {copiedSearch ? <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> : <Clipboard className="w-3.5 h-3.5" />}
+                          {copiedSearch ? 'Copied' : `Copy AnKing search (${tags.anking_note_ids?.length ?? 'cards'})`}
+                        </button>
+                      )}
+                      <span className="text-slate-500 dark:text-slate-400">
+                        {[tags.system, tags.discipline, tags.topic?.split('>').pop()?.trim()].filter(Boolean).join(' · ')}
+                      </span>
+                      {tags.tested_concept && (
+                        <span className="basis-full text-slate-700 dark:text-slate-300">
+                          <strong>Tested concept:</strong> {tags.tested_concept}
+                        </span>
+                      )}
+                    </div>
+                  )}
 
                   {/* Full Explanation Markdown */}
                   <div className="space-y-2">
@@ -1039,7 +1213,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
             </div>
           ) : (
             <div className="px-2.5 py-1 border border-white/60 text-[11px] font-medium whitespace-nowrap">
-              Review Mode · Block {session.currentBlockIndex + 1} of {session.blocks.length}
+              {isMidReview ? 'Mid-Exam Review' : 'Review Mode'} · Block {session.currentBlockIndex + 1} of {session.blocks.length}
             </div>
           )}
 
@@ -1068,7 +1242,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[2px] bg-white text-[#00466e] hover:bg-sky-50 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
               >
                 <Grid2x2 className="w-3.5 h-3.5" aria-hidden="true" />
-                Score Summary
+                {summaryLabel}
               </button>
             ) : (
               <button

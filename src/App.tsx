@@ -8,11 +8,13 @@ import { ReviewSummaryScreen } from './components/ReviewSummaryScreen';
 import { DEMO_EXAM } from './data/demoExam';
 import {
   ExamConfig,
+  ExamMode,
   ExamProgressBadge,
   ExamSessionState,
   HighlightRange,
   LoadedExam,
   Question,
+  TimerMode,
   UIPreferences,
 } from './types/exam';
 import { buildAttemptSnapshot } from './utils/analyticsEngine';
@@ -251,9 +253,16 @@ export default function App() {
           idx === prev.currentBlockIndex ? nextBlock : b
         );
 
+        const qid = currBlock.questionIds[prev.currentItemIndex];
         const updated: ExamSessionState = {
           ...prev,
           blocks: nextBlocks,
+          questionSeconds: qid
+            ? {
+                ...(prev.questionSeconds ?? {}),
+                [qid]: (prev.questionSeconds?.[qid] ?? 0) + 1,
+              }
+            : prev.questionSeconds,
           updatedAt: Date.now(),
         };
 
@@ -540,8 +549,16 @@ export default function App() {
   ) => {
     const saved = loadExamSession(examId, LOCAL_SCOPE);
     if (!saved || !examMap.has(examId)) return;
+    const unfinished = saved.phase === 'exam' || saved.phase === 'break';
     const nextSession: ExamSessionState = {
       ...saved,
+      midReview: unfinished
+        ? {
+            resumePhase: saved.phase as 'exam' | 'break',
+            blockIndex: saved.currentBlockIndex,
+            itemIndex: saved.currentItemIndex,
+          }
+        : saved.midReview,
       phase: 'review',
       currentBlockIndex: blockIndex,
       currentItemIndex: itemIndex,
@@ -568,6 +585,9 @@ export default function App() {
         ? {
             ...prev,
             answers: { ...prev.answers, [questionId]: letter },
+            firstAnswers: prev.firstAnswers?.[questionId]
+              ? prev.firstAnswers
+              : { ...(prev.firstAnswers ?? {}), [questionId]: letter },
           }
         : prev
     );
@@ -645,6 +665,55 @@ export default function App() {
   const handleBeginNextBlock = () => {
     setIsPaused(false);
     setActiveSession((prev) => (prev ? startNextBlock(prev) : prev));
+  };
+
+  // Mid-exam review: look at submitted blocks without finishing the exam
+  const handleOpenMidReview = () => {
+    setIsPaused(false);
+    setActiveSession((prev) => {
+      if (!prev || (prev.phase !== 'exam' && prev.phase !== 'break')) return prev;
+      return {
+        ...prev,
+        midReview: {
+          resumePhase: prev.phase,
+          blockIndex: prev.currentBlockIndex,
+          itemIndex: prev.currentItemIndex,
+        },
+        phase: 'interim',
+        breakRunning: false,
+        updatedAt: Date.now(),
+      };
+    });
+    if (route.view === 'session') {
+      setRoute({ view: 'session', examId: route.examId });
+    }
+  };
+
+  const handleResumeFromMidReview = () => {
+    setActiveSession((prev) => {
+      if (!prev || !prev.midReview) return prev;
+      const { resumePhase, blockIndex, itemIndex } = prev.midReview;
+      return {
+        ...prev,
+        phase: resumePhase,
+        currentBlockIndex: blockIndex,
+        currentItemIndex: itemIndex,
+        midReview: undefined,
+        updatedAt: Date.now(),
+      };
+    });
+  };
+
+  const handleChangeExamMode = (examMode: ExamMode) => {
+    setActiveSession((prev) =>
+      prev ? { ...prev, config: { ...prev.config, examMode } } : prev
+    );
+  };
+
+  const handleChangeTimerMode = (timerMode: TimerMode) => {
+    setActiveSession((prev) =>
+      prev ? { ...prev, config: { ...prev.config, timerMode } } : prev
+    );
   };
 
   const handleEndExamEarly = () => {
@@ -749,6 +818,43 @@ export default function App() {
         onBeginNextBlock={handleBeginNextBlock}
         onEndExamEarly={handleEndExamEarly}
         onReturnHome={handleReturnHome}
+        onOpenMidReview={handleOpenMidReview}
+        onChangeExamMode={handleChangeExamMode}
+        onChangeTimerMode={handleChangeTimerMode}
+      />
+    );
+  }
+
+  // Mid-exam review grid + interim score report (completed blocks only)
+  if (activeSession.phase === 'interim') {
+    return (
+      <ReviewSummaryScreen
+        exam={activeExam}
+        session={activeSession}
+        questionMap={activeQuestionMap}
+        mode="interim"
+        darkMode={prefs.darkMode}
+        onToggleDarkMode={() =>
+          setPrefs((p) => ({ ...p, darkMode: !p.darkMode }))
+        }
+        onSelectQuestion={(blockIdx, itemIdx) =>
+          setActiveSession((prev) =>
+            prev && prev.blocks[blockIdx]?.status === 'completed'
+              ? {
+                  ...prev,
+                  phase: 'review',
+                  currentBlockIndex: blockIdx,
+                  currentItemIndex: itemIdx,
+                }
+              : prev
+          )
+        }
+        onResumeExam={handleResumeFromMidReview}
+        onReturnHome={handleReturnHome}
+        onResetAndRestart={() => {
+          handleResetExam(activeExam.exam_id);
+          setRoute({ view: 'setup', examId: activeExam.exam_id });
+        }}
       />
     );
   }
@@ -863,9 +969,12 @@ export default function App() {
       onChangeNotes={handleChangeNotes}
       onReturnToSummary={() =>
         setActiveSession((prev) =>
-          prev ? { ...prev, phase: 'summary' } : prev
+          prev ? { ...prev, phase: prev.midReview ? 'interim' : 'summary' } : prev
         )
       }
+      onChangeExamMode={handleChangeExamMode}
+      onChangeTimerMode={handleChangeTimerMode}
+      onOpenMidReview={handleOpenMidReview}
     />
   );
 }

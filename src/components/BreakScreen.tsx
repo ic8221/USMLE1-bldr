@@ -5,12 +5,13 @@ import {
   CheckCircle2,
   Coffee,
   Flag,
+  ListChecks,
   Moon,
   Pause,
   Play,
   Sun,
 } from 'lucide-react';
-import { ExamSessionState, LoadedExam } from '../types/exam';
+import { ExamMode, ExamSessionState, LoadedExam, TimerMode } from '../types/exam';
 import { formatOvertime, formatTime } from '../utils/examEngine';
 
 interface BreakScreenProps {
@@ -22,6 +23,9 @@ interface BreakScreenProps {
   onBeginNextBlock: () => void;
   onEndExamEarly: () => void;
   onReturnHome: () => void;
+  onOpenMidReview?: () => void;
+  onChangeExamMode?: (mode: ExamMode) => void;
+  onChangeTimerMode?: (mode: TimerMode) => void;
 }
 
 export const BreakScreen: React.FC<BreakScreenProps> = ({
@@ -33,7 +37,11 @@ export const BreakScreen: React.FC<BreakScreenProps> = ({
   onBeginNextBlock,
   onEndExamEarly,
   onReturnHome,
+  onOpenMidReview,
+  onChangeExamMode,
+  onChangeTimerMode,
 }) => {
+  const completedCount = session.blocks.filter((b) => b.status === 'completed').length;
   const [confirmEndEarly, setConfirmEndEarly] = useState(false);
 
   const completedBlock = session.blocks[session.currentBlockIndex];
@@ -204,6 +212,68 @@ export const BreakScreen: React.FC<BreakScreenProps> = ({
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
+          </div>
+
+          {/* Mid-exam review + testing mode switch */}
+          <div className="px-8 py-5 border-t border-slate-200 dark:border-slate-800 grid md:grid-cols-2 gap-5">
+            {onOpenMidReview && (
+              <div className="space-y-2">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">Review before you go on</div>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
+                  See your score so far, explanations, and a pass estimate for the {completedCount} finished block
+                  {completedCount === 1 ? '' : 's'}. The break clock stops while you review; come back here to continue.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenMidReview}
+                  data-testid="open-mid-review"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-[#1b365d] dark:border-sky-500 text-[#1b365d] dark:text-sky-300 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <ListChecks className="w-4 h-4" aria-hidden="true" />
+                  Review completed blocks ({completedCount})
+                </button>
+              </div>
+            )}
+            {onChangeExamMode && (
+              <div className="space-y-2">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">Testing mode for the next block</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(['timed', 'tutor'] as ExamMode[]).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => onChangeExamMode(m)}
+                      className={`px-3 py-1.5 text-xs font-semibold rounded border cursor-pointer ${
+                        session.config.examMode === m
+                          ? 'border-[#1b365d] bg-[#1b365d] text-white'
+                          : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      {m === 'timed' ? 'Timed (exam)' : 'Tutor'}
+                    </button>
+                  ))}
+                  {session.config.examMode === 'timed' &&
+                    onChangeTimerMode &&
+                    (['strict', 'overrun'] as TimerMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => onChangeTimerMode(m)}
+                        className={`px-3 py-1.5 text-xs font-semibold rounded border cursor-pointer ${
+                          session.config.timerMode === m
+                            ? 'border-[#1b365d] bg-[#1b365d] text-white'
+                            : 'border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {m === 'strict' ? 'Strict timer' : 'Allow overtime'}
+                      </button>
+                    ))}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Tutor shows answers and explanations after each question.
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Footer Meta & Early End Option */}

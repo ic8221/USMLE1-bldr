@@ -10,7 +10,7 @@ export const DEMO_QUESTIONS: Question[] = [
     section_number: 1,
     item_number: 1,
     discipline: 'Pharmacology',
-    system: 'Endocrine & Metabolic',
+    system: 'Endocrine',
     topic: 'Diabetic Ketoacidosis & Insulin-Electrolyte Therapy',
     stem: `A 24-year-old woman is brought to the emergency department because of a 12-hour history of worsening nausea, diffuse abdominal pain, and deep, rapid breathing. She has type 1 diabetes mellitus and ran out of her basal insulin 2 days ago. Temperature is 37.2°C (99.0°F), pulse is 118/min, respirations are 28/min, and blood pressure is 96/58 mm Hg. Physical examination shows dry mucous membranes and fruity-smelling breath. Laboratory studies show:
 
@@ -56,7 +56,7 @@ Once intravenous insulin and fluid resuscitation are initiated, potassium shifts
     section_number: 1,
     item_number: 2,
     discipline: 'Pathology',
-    system: 'Musculoskeletal & Rheumatology',
+    system: 'Musculoskeletal & Skin',
     topic: 'Crystal-Induced Arthropathies',
     stem: `A 60-year-old man comes to the physician because of a 3-day history of severe pain, warmth, and swelling in his right hand and first metatarsophalangeal joint. He has had four similar episodes over the past 5 years that resolved within 10 days. Medical history is significant for hypertension treated with hydrochlorothiazide and stage 3 chronic kidney disease. Temperature is 37.8°C (100.0°F), pulse is 88/min, and blood pressure is 144/86 mm Hg. Examination shows firm, nontender subcutaneous nodules over the extensor surface of the elbows and marked erythema and tenderness over the second metacarpophalangeal joint of the right hand. A radiograph of the right hand and a compensated polarized light photomicrograph of aspirated synovial fluid are shown above.
 
@@ -101,7 +101,7 @@ The hand radiograph demonstrates classic juxta-articular **punched-out lytic ero
     section_number: 1,
     item_number: 3,
     discipline: 'Physiology',
-    system: 'Pulmonary & Critical Care',
+    system: 'Respiratory',
     topic: 'Pleural Fluid Starling Dynamics & Light Criteria',
     stem: `A 58-year-old man comes to the emergency department because of a 5-day history of progressive dyspnea on exertion, dry cough, and right-sided pleuritic chest pain. He was diagnosed with community-acquired pneumonia 10 days ago and completed a partial course of oral azithromycin. Temperature is 38.3°C (100.9°F), pulse is 102/min, respirations are 22/min, and blood pressure is 128/76 mm Hg. Pulse oximetry on room air shows an oxygen saturation of 93%. Physical examination reveals dullness to percussion, decreased tactile fremitus, and diminished breath sounds over the right lower lung field. A posterior-anterior chest radiograph is shown above. Diagnostic thoracentesis yields cloudy straw-colored fluid with the following characteristics:
 
