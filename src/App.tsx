@@ -37,6 +37,7 @@ import {
   createExamSession,
   normalizeFolderPath,
   parseQuestionBankEntries,
+  questionMediaPaths,
   startNextBlock,
   tickBlockTimer,
   tickBreakTimer,
@@ -78,8 +79,7 @@ function collectExamImageBlobs(
 ): Map<string, Blob> {
   const blobs = new Map<string, Blob>();
   for (const q of rawExam.questions) {
-    for (const img of q.images ?? []) {
-      const clean = img.file.replace(/\\/g, '/').replace(/^\/+/, '');
+    for (const clean of questionMediaPaths(q)) {
       const matched = imageFileByLowerPath.get(clean.toLowerCase());
       if (matched) {
         blobs.set(clean, matched);

@@ -12,6 +12,7 @@ import {
   formatTime,
   normalizeFolderPath,
   parseQuestionBankEntries,
+  questionMediaPaths,
   startNextBlock,
   tickBlockTimer,
   tickBreakTimer,
@@ -392,4 +393,67 @@ test('mid-exam review opened from a break points the badge at the next block', (
   session = { ...session, phase: 'interim', midReview: { resumePhase: 'break', blockIndex: 0, itemIndex: 0 } };
   const badge = computeProgressBadge(session, new Map(qs.map((q) => [q.id, q])))!;
   assert.equal(badge.currentBlockIndex, 1);
+});
+
+test('glossary First Aid figures are loaded from the bank folder like question images', () => {
+  const parsed = parseQuestionBankEntries([
+    {
+      relativePath: 'manifest.json',
+      text: JSON.stringify([{ exam_id: 'nbme_31', file: 'exams/nbme_31.json', count: 1 }]),
+    },
+    {
+      relativePath: 'exams/nbme_31.json',
+      text: JSON.stringify([
+        {
+          id: 'nbme_31_s1_q01',
+          exam_id: 'nbme_31',
+          section_number: 1,
+          item_number: 1,
+          stem: 'Stem',
+          choices: [
+            { letter: 'A', text: 'A' },
+            { letter: 'B', text: 'B' },
+          ],
+          correct_answer: 'A',
+          explanation: 'Because.',
+          glossary: {
+            'graves disease': {
+              term: 'Graves disease',
+              blurb: 'TSH receptor antibodies.',
+              fa_page: 346,
+              fa_figure: '/images/fa/graves_disease.jpg',
+            },
+            scurvy: { term: 'Scurvy', blurb: 'Vitamin C.', fa_figure: 'images/fa/missing.jpg' },
+            other: { term: 'Other', blurb: 'No figure.' },
+          },
+        },
+      ]),
+    },
+    { relativePath: 'images/fa/graves_disease.jpg', objectUrl: 'blob:fa-graves' },
+  ]);
+
+  const q = parsed.exams[0].questions[0];
+  assert.equal(q.glossary?.['graves disease'].fa_figure, 'blob:fa-graves');
+  // A figure missing from the folder keeps its (cleaned) relative path, which the panel hides.
+  assert.equal(q.glossary?.scurvy.fa_figure, 'images/fa/missing.jpg');
+  assert.equal(q.glossary?.other.fa_figure, undefined);
+  assert.equal(q.images, undefined);
+
+  // The copy saved to the vault keeps bank-relative paths so figures can be stored with the exam.
+  const raw = parsed.rawExams[0].questions[0];
+  assert.equal(raw.glossary?.['graves disease'].fa_figure, 'images/fa/graves_disease.jpg');
+  assert.deepEqual(questionMediaPaths(raw), ['images/fa/graves_disease.jpg', 'images/fa/missing.jpg']);
+});
+
+test('parseInlineFormatting keeps [[term]] links clickable inside bold text', () => {
+  const tokens = parseInlineFormatting('The **[[pyramidal lobe]] remnant**, a *[[thyroglossal duct|duct]]* sign.');
+  const term = tokens.find(t => t.term === 'pyramidal lobe');
+  assert.ok(term);
+  assert.equal(term.text, 'pyramidal lobe');
+  assert.equal(term.bold, true);
+  assert.ok(tokens.some(t => t.text === ' remnant' && t.bold && !t.term));
+  const duct = tokens.find(t => t.term === 'thyroglossal duct');
+  assert.equal(duct?.text, 'duct');
+  assert.equal(duct?.italic, true);
+  assert.ok(!tokens.some(t => t.text.includes('[[')));
 });

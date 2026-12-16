@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
-import { GlossaryEntry, Question } from '../types/exam';
+import { GlossaryEntry, Question, QuestionImage } from '../types/exam';
+import { ImageLightbox } from './ImageLightbox';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface ExplanationPanelProps {
@@ -19,6 +20,13 @@ interface OpenTerm {
 
 const POPOVER_WIDTH = 320;
 
+/** A glossary figure is shown only once the bank file has been resolved to a loadable URL. */
+function loadableFigure(entry: GlossaryEntry | undefined): string | undefined {
+  const src = entry?.fa_figure;
+  if (!src) return undefined;
+  return /^(blob:|data:|https?:|\/)/.test(src) ? src : undefined;
+}
+
 /**
  * Layered explanation: bottom line, stem clues, one line per wrong choice (the student's own
  * pick first), an optional high-yield table, and a collapsed "Go deeper" section. Glossary
@@ -29,6 +37,8 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
   const v2 = question.explanation_v2;
   const glossary = question.glossary ?? {};
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null);
+  const [figure, setFigure] = useState<QuestionImage | null>(null);
+  const closeFigure = useCallback(() => setFigure(null), []);
   const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const closeTerm = useCallback(() => setOpenTerm(null), []);
@@ -250,13 +260,38 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
             content={openTerm.entry?.blurb ?? ''}
             className="text-slate-700 dark:text-slate-300 leading-snug"
           />
+          {loadableFigure(openTerm.entry) && (
+            <button
+              type="button"
+              onClick={() =>
+                setFigure({
+                  file: loadableFigure(openTerm.entry) as string,
+                  label: `First Aid 2026${
+                    openTerm.entry?.fa_page ? `, p. ${openTerm.entry.fa_page}` : ''
+                  }: ${openTerm.entry?.term ?? openTerm.label}`,
+                })
+              }
+              aria-label="Open the First Aid excerpt full size"
+              data-testid="glossary-figure"
+              className="mt-2 block w-full p-0 border border-slate-200 dark:border-slate-700 rounded-[2px] bg-white cursor-zoom-in overflow-hidden"
+            >
+              <img
+                src={loadableFigure(openTerm.entry)}
+                alt={`First Aid excerpt: ${openTerm.entry?.term ?? openTerm.label}`}
+                className="block w-full max-h-40 object-cover object-top"
+              />
+            </button>
+          )}
           {openTerm.entry?.fa_page && (
             <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               First Aid 2026, p. {openTerm.entry.fa_page}
+              {loadableFigure(openTerm.entry) ? ' (click the excerpt to enlarge)' : ''}
             </div>
           )}
         </div>
       )}
+
+      <ImageLightbox image={figure} onClose={closeFigure} />
     </div>
   );
 };
