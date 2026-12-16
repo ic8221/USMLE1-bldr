@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRight, X } from 'lucide-react';
 import { GlossaryEntry, Question, QuestionImage } from '../types/exam';
 import { ImageLightbox } from './ImageLightbox';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { glossaryKey } from '../utils/markdown';
 
 interface ExplanationPanelProps {
   question: Question;
@@ -35,7 +36,14 @@ function loadableFigure(entry: GlossaryEntry | undefined): string | undefined {
  */
 export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, currentAnswer }) => {
   const v2 = question.explanation_v2;
-  const glossary = question.glossary ?? {};
+  // Keys are matched case- and space-insensitively, the same way the parser normalizes [[Term]].
+  const glossary = useMemo(() => {
+    const map: Record<string, GlossaryEntry> = {};
+    for (const [k, entry] of Object.entries(question.glossary ?? {})) {
+      if (entry) map[glossaryKey(k)] = entry;
+    }
+    return map;
+  }, [question.glossary]);
   const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null);
   const [figure, setFigure] = useState<QuestionImage | null>(null);
   const closeFigure = useCallback(() => setFigure(null), []);
@@ -109,7 +117,7 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
     return (
       <div className="space-y-2">
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Explanation</h3>
-        <MarkdownRenderer content={question.explanation} />
+        <MarkdownRenderer content={question.explanation} renderTerm={renderTerm} />
       </div>
     );
   }
@@ -229,7 +237,7 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
             Original explanation
           </summary>
           <div className="px-4 pb-3">
-            <MarkdownRenderer content={question.explanation} />
+            <MarkdownRenderer content={question.explanation} renderTerm={renderTerm} />
           </div>
         </details>
       )}

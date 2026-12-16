@@ -21,7 +21,7 @@ export interface BankDiff {
   added: string[];
   removed: string[];
   keyChanged: string[];
-  contentChanged: string[]; // stem, choices, images or explanation edited
+  contentChanged: string[]; // stem, choices, images, explanation, explanation_v2 or glossary edited
 }
 
 function contentSignature(q: Question): string {
@@ -31,6 +31,11 @@ function contentSignature(q: Question): string {
     (q.images ?? []).map((i) => i.label),
     q.explanation,
     q.educational_objective,
+    q.explanation_v2 ?? null,
+    // Glossary text only: figure paths become per-session blob URLs once loaded.
+    Object.entries(q.glossary ?? {})
+      .map(([k, e]) => [k, e?.term, e?.blurb, e?.fa_page, Boolean(e?.fa_figure)])
+      .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
   ]);
 }
 

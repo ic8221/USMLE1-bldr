@@ -63,3 +63,17 @@ test('saved attempts are re-scored against a corrected key', () => {
   assert.equal(fixed.blocks[0].correct, 2);
   assert.ok(fixed.items.every((i) => i.isCorrect));
 });
+
+test('an update that only adds new explanations or glossary blurbs counts as edited', () => {
+  const v2q: Question = {
+    ...mk(1),
+    explanation_v2: { bottom_line: 'New', clues: [], why_not: {}, next_ask: [] },
+    glossary: { gout: { term: 'Gout', blurb: 'Urate crystals.', fa_page: 482 } },
+  } as Question;
+  const d = diffExamVersions(exam([mk(1), mk(2)]), exam([v2q, mk(2)]));
+  assert.deepEqual(d.contentChanged, ['nbme_99_s1_q1']);
+  // A figure path that was resolved to a blob URL is not a content change.
+  const withPath = { ...v2q, glossary: { gout: { ...v2q.glossary!.gout, fa_figure: 'images/fa/gout.jpg' } } };
+  const withBlob = { ...v2q, glossary: { gout: { ...v2q.glossary!.gout, fa_figure: 'blob:abc' } } };
+  assert.deepEqual(diffExamVersions(exam([withPath]), exam([withBlob])).contentChanged, []);
+});
