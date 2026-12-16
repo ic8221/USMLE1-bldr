@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   ChevronDown,
   Clipboard,
-  Contrast,
   Eraser,
   Flag,
   FlaskConical,
@@ -92,21 +91,26 @@ const ClinicalFigureCard: React.FC<{
     .join(' ');
 
   return (
-    <figure className="border border-slate-300 dark:border-slate-700 border-t-2 border-t-[#1c4872] dark:border-t-sky-500 rounded-[2px] overflow-hidden bg-white dark:bg-[#131f30] shadow-sm flex flex-col">
-      <div className="flex items-stretch min-h-[220px]">
+    <figure className="w-fit max-w-full border border-[#c8c8c8] dark:border-slate-700 border-t-[5px] border-t-[#2a5d97] dark:border-t-sky-500 bg-white dark:bg-[#131f30] shadow-[0_1px_4px_rgba(0,0,0,0.25)] p-1.5 flex flex-col">
+      <div className="flex items-center border border-[#d6d6d6] dark:border-slate-700 min-h-[180px]">
         {/* Official USMLE Left Vertical Image Toolbar: Invert / Contrast / Zoom */}
-        <div className="w-[58px] shrink-0 border-r border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70 flex flex-col items-center justify-center gap-2 py-2 px-1">
+        <div className="w-[64px] shrink-0 bg-white dark:bg-[#131f30] flex flex-col items-center justify-center gap-2.5 py-2 px-1">
           <button
             type="button"
             onClick={() => setInverted((v) => !v)}
             aria-pressed={inverted}
-            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[13px] transition-colors cursor-pointer ${
               inverted
-                ? 'bg-[#1c4872] text-white'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+                ? 'bg-[#dcdcdc] text-black dark:bg-slate-700 dark:text-white'
+                : 'text-black dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <Contrast className="w-4 h-4" aria-hidden="true" />
+            <svg viewBox="0 0 24 24" className="w-6 h-6" aria-hidden="true">
+              <rect x="2" y="2" width="20" height="20" rx="2" fill="currentColor" />
+              <circle cx="12" cy="12" r="6.5" fill="none" stroke="white" strokeWidth="2" />
+              <path d="M7 17 L17 7" stroke="white" strokeWidth="2" />
+              <path d="M12 5.5 A6.5 6.5 0 0 0 7.4 16.6 L16.6 7.4 A6.5 6.5 0 0 0 12 5.5 Z" fill="white" />
+            </svg>
             <span>Invert</span>
           </button>
 
@@ -114,23 +118,23 @@ const ClinicalFigureCard: React.FC<{
             type="button"
             onClick={() => setHighContrast((v) => !v)}
             aria-pressed={highContrast}
-            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium transition-colors cursor-pointer ${
+            className={`w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[13px] transition-colors cursor-pointer ${
               highContrast
-                ? 'bg-[#1c4872] text-white'
-                : 'text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800'
+                ? 'bg-[#dcdcdc] text-black dark:bg-slate-700 dark:text-white'
+                : 'text-black dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
             }`}
           >
-            <SunMedium className="w-4 h-4" aria-hidden="true" />
+            <SunMedium className="w-6 h-6 stroke-[1.75]" aria-hidden="true" />
             <span>Contrast</span>
           </button>
 
           <button
             type="button"
             onClick={onOpen}
-            className="w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[10px] font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+            className="w-full py-1.5 px-1 rounded-[2px] flex flex-col items-center gap-0.5 text-[13px] text-black dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
             aria-label={`Open full-size zoom viewer for ${image.label}`}
           >
-            <ZoomIn className="w-4 h-4" aria-hidden="true" />
+            <ZoomIn className="w-6 h-6 stroke-[1.75]" aria-hidden="true" />
             <span>Zoom</span>
           </button>
         </div>
@@ -146,7 +150,7 @@ const ClinicalFigureCard: React.FC<{
           <button
             type="button"
             onClick={onOpen}
-            className="flex-1 bg-black flex items-center justify-center overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c4872]"
+            className="flex-1 bg-white dark:bg-black flex items-center justify-center overflow-hidden cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1c4872]"
             aria-label={`Zoom image: ${image.label}`}
           >
             <img
@@ -154,13 +158,13 @@ const ClinicalFigureCard: React.FC<{
               alt={image.label}
               referrerPolicy="no-referrer"
               onError={() => setFailed(true)}
-              className={`w-full max-h-[260px] object-contain transition-all duration-150 ${filterClasses}`}
+              className={`max-w-full max-h-[340px] object-contain transition-all duration-150 ${filterClasses}`}
             />
           </button>
         )}
       </div>
 
-      <figcaption className="px-3 py-1.5 text-[11px] text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800">
+      <figcaption className="sr-only">
         {image.label}
       </figcaption>
     </figure>
@@ -907,7 +911,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 <div
                   className={`grid gap-4 ${
                     question.images.length === 1
-                      ? 'grid-cols-1 max-w-lg'
+                      ? 'grid-cols-1 justify-items-center'
                       : 'grid-cols-1 sm:grid-cols-2'
                   }`}
                 >
