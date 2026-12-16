@@ -1,4 +1,5 @@
 import { LoadedExam, Question } from '../types/exam';
+import { resolveQuestionMedia } from './examEngine';
 
 const DB_NAME = 'nbme_exam_vault_v1';
 const DB_VERSION = 1;
@@ -181,20 +182,9 @@ export async function loadVaultExamsForScope(scope: string): Promise<{
     }
     imageBlobsByExam.set(rec.exam_id, blobMap);
 
-    const hydratedQuestions: Question[] = rec.questions.map((q) => {
-      if (!q.images || q.images.length === 0) return q;
-      return {
-        ...q,
-        images: q.images.map((img) => {
-          const clean = img.file.replace(/\\/g, '/').replace(/^\/+/, '');
-          const matchedUrl = urlByLowerKey.get(clean.toLowerCase());
-          return {
-            ...img,
-            file: matchedUrl ?? img.file,
-          };
-        }),
-      };
-    });
+    const hydratedQuestions: Question[] = rec.questions.map((q) =>
+      resolveQuestionMedia(q, (clean) => urlByLowerKey.get(clean.toLowerCase()))
+    );
 
     hydratedExams.push({
       exam_id: rec.exam_id,

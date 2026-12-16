@@ -542,6 +542,49 @@ export interface ParsedBankResult {
   warnings: string[];
 }
 
+/** Cleans a bank-relative media path (backslashes, leading slashes). */
+export function cleanMediaPath(path: string): string {
+  return path.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+/** Every bank-relative media file a question uses: its images and glossary First Aid figures. */
+export function questionMediaPaths(q: Question): string[] {
+  const paths = (q.images ?? []).map((img) => cleanMediaPath(img.file));
+  for (const entry of Object.values(q.glossary ?? {})) {
+    if (entry?.fa_figure) paths.push(cleanMediaPath(entry.fa_figure));
+  }
+  return paths;
+}
+
+/**
+ * Returns the question with every media path (images and glossary figures) cleaned and, when
+ * `resolve` knows the file, replaced by its loadable URL.
+ */
+export function resolveQuestionMedia(
+  q: Question,
+  resolve: (cleanPath: string) => string | undefined
+): Question {
+  const images = q.images?.map((img) => {
+    const clean = cleanMediaPath(img.file);
+    return { ...img, file: resolve(clean) ?? clean };
+  });
+  let glossary = q.glossary;
+  if (glossary && Object.values(glossary).some((e) => e?.fa_figure)) {
+    glossary = Object.fromEntries(
+      Object.entries(glossary).map(([key, entry]) => {
+        if (!entry?.fa_figure) return [key, entry];
+        const clean = cleanMediaPath(entry.fa_figure);
+        return [key, { ...entry, fa_figure: resolve(clean) ?? clean }];
+      })
+    );
+  }
+  return {
+    ...q,
+    images: images && images.length > 0 ? images : undefined,
+    ...(glossary ? { glossary } : {}),
+  };
+}
+
 export function parseQuestionBankEntries(
   files: VirtualBankFile[]
 ): ParsedBankResult {
@@ -601,19 +644,6 @@ export function parseQuestionBankEntries(
 
     const normalizedRawQuestions: Question[] = [];
     const hydratedQuestions: Question[] = rawQuestions.map((q, idx) => {
-      const rawImgs = (q.images ?? []).map((img) => ({
-        ...img,
-        file: img.file.replace(/\\/g, '/').replace(/^\/+/, ''),
-      }));
-      const hydratedImages = rawImgs.map((img) => {
-        const matched =
-          byPath.get(img.file) ?? byLowerPath.get(img.file.toLowerCase());
-        return {
-          ...img,
-          file: matched?.objectUrl ?? img.file,
-        };
-      });
-
       const baseQuestion: Question = {
         ...q,
         id: q.id || `${entry.exam_id}_q${idx + 1}`,
@@ -622,15 +652,12 @@ export function parseQuestionBankEntries(
         item_number: Number(q.item_number) || idx + 1,
       };
 
-      normalizedRawQuestions.push({
-        ...baseQuestion,
-        images: rawImgs.length > 0 ? rawImgs : undefined,
-      });
+      normalizedRawQuestions.push(resolveQuestionMedia(baseQuestion, () => undefined));
 
-      return {
-        ...baseQuestion,
-        images: hydratedImages.length > 0 ? hydratedImages : undefined,
-      };
+      return resolveQuestionMedia(baseQuestion, (clean) => {
+        const matched = byPath.get(clean) ?? byLowerPath.get(clean.toLowerCase());
+        return matched?.objectUrl;
+      });
     });
 
     const title = formatExamTitle(entry.exam_id, entry.title);

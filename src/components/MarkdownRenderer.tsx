@@ -163,11 +163,12 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
     if (!enableHighlighting) {
       return tokens.map((tok, idx) => {
-        if (tok.term) {
-          return renderTerm ? (
-            renderTerm(tok.term, tok.text, `${blockId}-t${idx}`)
+        if (tok.term && renderTerm) {
+          const term = renderTerm(tok.term, tok.text, `${blockId}-t${idx}`);
+          return tok.bold ? (
+            <strong key={idx} className="font-semibold">{term}</strong>
           ) : (
-            <React.Fragment key={idx}>{tok.text}</React.Fragment>
+            <React.Fragment key={idx}>{term}</React.Fragment>
           );
         }
         if (tok.bold) {
@@ -241,10 +242,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       });
 
       if (tok.term && renderTerm) {
-        return (
-          <React.Fragment key={tokIdx}>
-            {renderTerm(tok.term, tok.text, `${blockId}-t${tokIdx}`)}
-          </React.Fragment>
+        const term = renderTerm(tok.term, tok.text, `${blockId}-t${tokIdx}`);
+        return tok.bold ? (
+          <strong key={tokIdx} className="font-semibold">{term}</strong>
+        ) : (
+          <React.Fragment key={tokIdx}>{term}</React.Fragment>
         );
       }
       if (tok.bold) {

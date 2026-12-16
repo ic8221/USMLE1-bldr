@@ -46,6 +46,11 @@ export interface GlossaryEntry {
   blurb: string;
   /** First Aid for the USMLE Step 1 (2026) page where the topic is covered, when known. */
   fa_page?: number;
+  /**
+   * First Aid excerpt image for recurring concepts, as a path inside the bank folder
+   * (e.g. images/fa/graves_disease.jpg). Lives only in the local bank, never in this repo.
+   */
+  fa_figure?: string;
 }
 
 /**

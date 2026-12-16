@@ -185,6 +185,21 @@ export function stripGlossaryLinks(text: string): string {
   );
 }
 
+/** Splits bold/italic text so [[term]] links inside it stay clickable and keep the style. */
+function withGlossaryLinks(text: string, style: { bold?: boolean; italic?: boolean }): InlineToken[] {
+  const out: InlineToken[] = [];
+  const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) out.push({ text: text.slice(last, m.index), ...style });
+    out.push({ text: (m[2] ?? m[1]).trim(), term: glossaryKey(m[1]), ...style });
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push({ text: text.slice(last), ...style });
+  return out.length > 0 ? out : [{ text, ...style }];
+}
+
 /**
  * Parses simple inline **bold**, *italic* and [[glossary term|label]] formatting safely into tokens.
  */
@@ -206,9 +221,9 @@ export function parseInlineFormatting(text: string): InlineToken[] {
       const label = pipe >= 0 ? inner.slice(pipe + 1) : inner;
       tokens.push({ text: label.trim(), term: glossaryKey(term) });
     } else if (raw.startsWith('**') && raw.endsWith('**')) {
-      tokens.push({ text: raw.slice(2, -2), bold: true });
+      tokens.push(...withGlossaryLinks(raw.slice(2, -2), { bold: true }));
     } else if (raw.startsWith('*') && raw.endsWith('*')) {
-      tokens.push({ text: raw.slice(1, -1), italic: true });
+      tokens.push(...withGlossaryLinks(raw.slice(1, -1), { italic: true }));
     }
     lastIndex = regex.lastIndex;
   }
