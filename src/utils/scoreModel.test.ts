@@ -77,3 +77,8 @@ test('pctFor90 is consistent with passProbabilityAt even for small blocks', () =
   assert.ok(Math.abs(probAtTarget - 90) < 0.1, `Expected ~90, got ${probAtTarget}`);
   assert.ok(smallLow.pctFor90 <= 100);
 });
+
+test('unmapped disciplines fall into Other', () => {
+  assert.equal(normalizeDiscipline('Underwater basket weaving'), 'Other');
+  assert.equal(normalizeDiscipline(''), 'Other');
+});

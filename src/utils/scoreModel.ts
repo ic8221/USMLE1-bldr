@@ -95,9 +95,10 @@ const DISCIPLINE_RULES: [RegExp, string][] = [
 ];
 
 export function normalizeDiscipline(raw?: string): string {
-  if (!raw || !raw.trim()) return 'Pathology';
+  if (!raw || !raw.trim()) return 'Other';
   for (const [re, bucket] of DISCIPLINE_RULES) if (re.test(raw)) return bucket;
-  return raw.trim();
+  // Unmapped tags share one bucket (it has no NBME weight, so it never tops the fixes)
+  return 'Other';
 }
 
 export const TASK_BUCKETS = [

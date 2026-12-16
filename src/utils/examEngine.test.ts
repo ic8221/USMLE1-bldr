@@ -382,3 +382,14 @@ test('computeProgressBadge preserves active block index during mid-exam review',
   assert.equal(badge.status, 'in_progress');
   assert.equal(badge.currentBlockIndex, 1);
 });
+
+test('mid-exam review opened from a break points the badge at the next block', () => {
+  const qs = makeMockQuestions(4, 1);
+  const exam: LoadedExam = { exam_id: 'nbme_26', title: 'NBME 26', source: 'local', questions: qs, sections: [1] };
+  const cfg = { ...createDefaultExamConfig(qs, 'all'), questionsPerBlock: 2, totalBlocks: 2 };
+  let session = createExamSession(exam, cfg, 1000);
+  session = completeCurrentBlock(session, false, 2000); // break after block 1
+  session = { ...session, phase: 'interim', midReview: { resumePhase: 'break', blockIndex: 0, itemIndex: 0 } };
+  const badge = computeProgressBadge(session, new Map(qs.map((q) => [q.id, q])))!;
+  assert.equal(badge.currentBlockIndex, 1);
+});

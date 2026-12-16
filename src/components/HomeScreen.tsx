@@ -324,7 +324,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             {progress.phase === 'break'
                               ? `Inter-Block Break (after Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks})`
                               : progress.phase === 'interim' || progress.phase === 'review'
-                              ? `Mid-Exam Review (Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks})`
+                              ? `Mid-Exam Review (resumes at Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks})`
                               : `Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks}`}
                           </span>
                         )}

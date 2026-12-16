@@ -492,8 +492,13 @@ export function computeProgressBadge(
     status: 'in_progress',
     answeredCount,
     totalCount,
+    // During a mid-exam review, show the block the student will resume
+    // (the next one when the review was opened from a break)
     currentBlockIndex: session.midReview
-      ? session.midReview.blockIndex
+      ? Math.min(
+          session.blocks.length - 1,
+          session.midReview.blockIndex + (session.midReview.resumePhase === 'break' ? 1 : 0)
+        )
       : session.currentBlockIndex,
     totalBlocks: session.blocks.length,
     phase: session.phase,
