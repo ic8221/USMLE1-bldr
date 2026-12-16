@@ -39,6 +39,7 @@ import { CalculatorModal } from './CalculatorModal';
 import { ImageLightbox } from './ImageLightbox';
 import { LabValuesDrawer } from './LabValuesDrawer';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { ExplanationPanel } from './ExplanationPanel';
 import { NotesDrawer } from './NotesDrawer';
 
 interface ExamWorkspaceProps {
@@ -1141,13 +1142,8 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     </div>
                   )}
 
-                  {/* Full Explanation Markdown */}
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-                      Explanation
-                    </h3>
-                    <MarkdownRenderer content={question.explanation} />
-                  </div>
+                  {/* Layered explanation (falls back to the original text) */}
+                  <ExplanationPanel question={question} currentAnswer={currentAnswer ?? undefined} />
 
                   {/* Distinct Shaded Educational Objective Box */}
                   {question.educational_objective && (

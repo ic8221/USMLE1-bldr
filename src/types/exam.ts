@@ -35,6 +35,31 @@ export interface Question {
   topic?: string;
   /** Per-question study tags merged into nbme_bank_fixed (system, discipline, AnKing, video). */
   tags?: QuestionTags;
+  /** Layered explanation (bottom line, clues, why-not per choice...). Falls back to `explanation` when absent. */
+  explanation_v2?: ExplanationV2;
+  /** Glossary blurbs for the [[terms]] used in this question's explanation, keyed by lower-case term. */
+  glossary?: Record<string, GlossaryEntry>;
+}
+
+export interface GlossaryEntry {
+  term: string;
+  blurb: string;
+  /** First Aid for the USMLE Step 1 (2026) page where the topic is covered, when known. */
+  fa_page?: number;
+}
+
+/**
+ * Layered explanation. Text fields are Markdown-lite: **bold** and [[term]] / [[term|label]]
+ * glossary links. `table` is a GFM pipe table.
+ */
+export interface ExplanationV2 {
+  bottom_line: string;
+  clues: string[];
+  /** One line per wrong choice, keyed by choice letter. */
+  why_not: Record<string, string>;
+  table?: string | null;
+  deeper?: string | null;
+  next_ask?: string[];
 }
 
 export interface QuestionVideo {

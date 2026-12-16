@@ -295,3 +295,26 @@ test('markdown parser extracts GFM tables, lists, paragraphs, and inline bold/it
   assert.equal(formatTime(4500), '1:15:00');
   assert.equal(formatTime(1800), '30:00');
 });
+
+test('parseInlineFormatting turns [[term]] and [[term|label]] into glossary tokens', () => {
+  const tokens = parseInlineFormatting('See [[Hypertrophic cardiomyopathy]] and [[Cardiac amyloidosis|amyloid]] **now**.');
+  const terms = tokens.filter((t) => t.term);
+  assert.deepEqual(
+    terms.map((t) => [t.term, t.text]),
+    [
+      ['hypertrophic cardiomyopathy', 'Hypertrophic cardiomyopathy'],
+      ['cardiac amyloidosis', 'amyloid'],
+    ]
+  );
+  assert.ok(tokens.some((t) => t.bold && t.text === 'now'));
+});
+
+test('table rows do not split on the pipe inside [[term|label]] links', () => {
+  const blocks = parseMarkdownBlocks(
+    '| Cause | Tell |\n| --- | --- |\n| [[Bicuspid aortic valve|Bicuspid]] | Turner syndrome |'
+  );
+  assert.equal(blocks[0].type, 'table');
+  if (blocks[0].type === 'table') {
+    assert.deepEqual(blocks[0].rows[0], ['[[Bicuspid aortic valve|Bicuspid]]', 'Turner syndrome']);
+  }
+});

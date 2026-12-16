@@ -1,0 +1,263 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronRight, X } from 'lucide-react';
+import { GlossaryEntry, Question } from '../types/exam';
+import { MarkdownRenderer } from './MarkdownRenderer';
+
+interface ExplanationPanelProps {
+  question: Question;
+  /** The letter the student picked, if any. */
+  currentAnswer?: string;
+}
+
+interface OpenTerm {
+  key: string;
+  label: string;
+  entry?: GlossaryEntry;
+  top: number;
+  left: number;
+}
+
+const POPOVER_WIDTH = 320;
+
+/**
+ * Layered explanation: bottom line, stem clues, one line per wrong choice (the student's own
+ * pick first), an optional high-yield table, and a collapsed "Go deeper" section. Glossary
+ * terms written as [[term]] open a short blurb when clicked. Questions without
+ * `explanation_v2` fall back to the original explanation text.
+ */
+export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, currentAnswer }) => {
+  const v2 = question.explanation_v2;
+  const glossary = question.glossary ?? {};
+  const [openTerm, setOpenTerm] = useState<OpenTerm | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+
+  const closeTerm = useCallback(() => setOpenTerm(null), []);
+
+  useEffect(() => {
+    if (!openTerm) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeTerm();
+    };
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (popoverRef.current?.contains(target)) return;
+      if (target?.closest('[data-glossary-term]')) return;
+      closeTerm();
+    };
+    // The blurb is fixed-position, so close it rather than let it drift when the page scrolls.
+    const onScroll = () => closeTerm();
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('mousedown', onDown);
+    window.addEventListener('scroll', onScroll, true);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('scroll', onScroll, true);
+    };
+  }, [openTerm, closeTerm]);
+
+  // Close the blurb when moving to another question.
+  useEffect(() => {
+    setOpenTerm(null);
+  }, [question.id]);
+
+  const renderTerm = useCallback(
+    (termKey: string, label: string, reactKey: string) => {
+      const entry = glossary[termKey];
+      if (!entry) {
+        return <React.Fragment key={reactKey}>{label}</React.Fragment>;
+      }
+      return (
+        <button
+          key={reactKey}
+          type="button"
+          data-glossary-term={termKey}
+          aria-haspopup="dialog"
+          aria-expanded={openTerm?.key === termKey}
+          onClick={(e) => {
+            if (openTerm?.key === termKey) {
+              closeTerm();
+              return;
+            }
+            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            const left = Math.max(
+              8,
+              Math.min(rect.left, window.innerWidth - POPOVER_WIDTH - 8)
+            );
+            setOpenTerm({ key: termKey, label, entry, top: rect.bottom + 6, left });
+          }}
+          className="inline p-0 m-0 bg-transparent border-0 font-[inherit] text-[inherit] text-left underline decoration-dotted decoration-[#1a73b8] underline-offset-[3px] hover:text-[#1a73b8] dark:hover:text-sky-300 cursor-help"
+        >
+          {label}
+        </button>
+      );
+    },
+    [glossary, openTerm, closeTerm]
+  );
+
+  if (!v2) {
+    return (
+      <div className="space-y-2">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Explanation</h3>
+        <MarkdownRenderer content={question.explanation} />
+      </div>
+    );
+  }
+
+  const wrongLetters = question.choices
+    .map((c) => c.letter)
+    .filter((l) => l !== question.correct_answer && v2.why_not[l]);
+  const pickedWrong =
+    currentAnswer && currentAnswer !== question.correct_answer && v2.why_not[currentAnswer]
+      ? currentAnswer
+      : undefined;
+  const orderedWrong = pickedWrong
+    ? [pickedWrong, ...wrongLetters.filter((l) => l !== pickedWrong)]
+    : wrongLetters;
+  const choiceText = (letter: string) =>
+    question.choices.find((c) => c.letter === letter)?.text ?? '';
+
+  return (
+    <div className="space-y-5" data-testid="explanation-v2">
+      {/* 1. Bottom line */}
+      <div className="px-4 py-3 rounded-[2px] border-l-4 border-[#00466e] dark:border-sky-400 bg-[#eef5fa] dark:bg-[#132338]">
+        <h3 className="text-xs font-bold tracking-wide uppercase text-[#00466e] dark:text-sky-300 mb-1">
+          Bottom line
+        </h3>
+        <MarkdownRenderer content={v2.bottom_line} renderTerm={renderTerm} />
+      </div>
+
+      {/* 2. Clues */}
+      {v2.clues.length > 0 && (
+        <div className="space-y-1.5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Clues in the stem
+          </h3>
+          <MarkdownRenderer
+            content={v2.clues.map((c) => `- ${c}`).join('\n')}
+            renderTerm={renderTerm}
+          />
+        </div>
+      )}
+
+      {/* 3. Why not the others */}
+      {orderedWrong.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+            Why not the others
+          </h3>
+          <ul className="space-y-2">
+            {orderedWrong.map((letter) => {
+              const isPicked = letter === pickedWrong;
+              return (
+                <li
+                  key={letter}
+                  data-testid={`why-not-${letter}`}
+                  className={`px-3 py-2 rounded-[2px] border ${
+                    isPicked
+                      ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30'
+                      : 'border-slate-200 dark:border-slate-800'
+                  }`}
+                >
+                  <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-0.5">
+                    {letter}. {choiceText(letter)}
+                    {isPicked && (
+                      <span className="ml-2 text-red-700 dark:text-red-400">Your answer</span>
+                    )}
+                  </div>
+                  <MarkdownRenderer content={v2.why_not[letter]} renderTerm={renderTerm} />
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {/* 4. High-yield table */}
+      {v2.table && (
+        <div className="space-y-1.5">
+          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">High-yield comparison</h3>
+          <MarkdownRenderer content={v2.table} renderTerm={renderTerm} />
+        </div>
+      )}
+
+      {/* 5. Go deeper + next ask (collapsed) */}
+      {(v2.deeper || (v2.next_ask && v2.next_ask.length > 0)) && (
+        <details className="group rounded-[2px] border border-slate-200 dark:border-slate-800">
+          <summary className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-900 dark:text-white cursor-pointer select-none list-none">
+            <ChevronRight
+              className="w-4 h-4 transition-transform group-open:rotate-90"
+              aria-hidden="true"
+            />
+            Go deeper{v2.next_ask && v2.next_ask.length > 0 ? ' and how else NBME asks it' : ''}
+          </summary>
+          <div className="px-4 pb-3 space-y-3">
+            {v2.deeper && <MarkdownRenderer content={v2.deeper} renderTerm={renderTerm} />}
+            {v2.next_ask && v2.next_ask.length > 0 && (
+              <div className="space-y-1">
+                <h4 className="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+                  Next ask
+                </h4>
+                <MarkdownRenderer
+                  content={v2.next_ask.map((n) => `- ${n}`).join('\n')}
+                  renderTerm={renderTerm}
+                />
+              </div>
+            )}
+          </div>
+        </details>
+      )}
+
+      {/* Original explanation as a fallback */}
+      {question.explanation && (
+        <details className="group rounded-[2px] border border-slate-200 dark:border-slate-800">
+          <summary className="flex items-center gap-1.5 px-3 py-2 text-sm font-semibold text-slate-600 dark:text-slate-400 cursor-pointer select-none list-none">
+            <ChevronRight
+              className="w-4 h-4 transition-transform group-open:rotate-90"
+              aria-hidden="true"
+            />
+            Original explanation
+          </summary>
+          <div className="px-4 pb-3">
+            <MarkdownRenderer content={question.explanation} />
+          </div>
+        </details>
+      )}
+
+      {openTerm && (
+        <div
+          ref={popoverRef}
+          role="dialog"
+          aria-label={openTerm.entry?.term ?? openTerm.label}
+          data-testid="glossary-popover"
+          style={{ position: 'fixed', top: openTerm.top, left: openTerm.left, width: POPOVER_WIDTH }}
+          className="z-50 p-3 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 shadow-lg text-[0.9em]"
+        >
+          <div className="flex items-start justify-between gap-2 mb-1">
+            <span className="font-semibold text-slate-900 dark:text-white">
+              {openTerm.entry?.term ?? openTerm.label}
+            </span>
+            <button
+              type="button"
+              onClick={closeTerm}
+              aria-label="Close"
+              className="p-0.5 rounded-sm text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+          <MarkdownRenderer
+            content={openTerm.entry?.blurb ?? ''}
+            className="text-slate-700 dark:text-slate-300 leading-snug"
+          />
+          {openTerm.entry?.fa_page && (
+            <div className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              First Aid 2026, p. {openTerm.entry.fa_page}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
