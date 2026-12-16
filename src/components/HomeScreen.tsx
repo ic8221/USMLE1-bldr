@@ -142,6 +142,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               longitudinal performance analytics. Loaded exams, clinical figures,
               and progress save automatically in this browser—even after closing
               the tab or restarting your computer.
+              Loading an updated folder later keeps your progress: answers carry
+              over by question, and corrected answer keys re-score saved attempts.
             </p>
           </div>
 
