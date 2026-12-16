@@ -21,7 +21,33 @@ function splitTableRow(line: string): string[] {
   let trimmed = line.trim();
   if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
   if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
-  return trimmed.split('|').map((c) => c.trim());
+  // Split on '|' but not inside [[glossary term|label]] links.
+  const cells: string[] = [];
+  let current = '';
+  let depth = 0;
+  for (let i = 0; i < trimmed.length; i++) {
+    const two = trimmed.slice(i, i + 2);
+    if (two === '[[') {
+      depth++;
+      current += two;
+      i++;
+      continue;
+    }
+    if (two === ']]' && depth > 0) {
+      depth--;
+      current += two;
+      i++;
+      continue;
+    }
+    if (trimmed[i] === '|' && depth === 0) {
+      cells.push(current.trim());
+      current = '';
+      continue;
+    }
+    current += trimmed[i];
+  }
+  cells.push(current.trim());
+  return cells;
 }
 
 /**
@@ -143,14 +169,28 @@ export interface InlineToken {
   text: string;
   bold?: boolean;
   italic?: boolean;
+  /** Glossary key (lower-case) when the token came from a [[term]] or [[term|label]] link. */
+  term?: string;
+}
+
+/** Normalizes a glossary term to the key used in glossary maps. */
+export function glossaryKey(term: string): string {
+  return term.trim().toLowerCase();
+}
+
+/** Replaces [[term|label]] / [[term]] links with their display text. */
+export function stripGlossaryLinks(text: string): string {
+  return text.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, term: string, label?: string) =>
+    (label ?? term).trim()
+  );
 }
 
 /**
- * Parses simple inline **bold** and *italic* formatting safely into tokens.
+ * Parses simple inline **bold**, *italic* and [[glossary term|label]] formatting safely into tokens.
  */
 export function parseInlineFormatting(text: string): InlineToken[] {
   const tokens: InlineToken[] = [];
-  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  const regex = /(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\*[^*]+\*)/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
 
@@ -159,7 +199,13 @@ export function parseInlineFormatting(text: string): InlineToken[] {
       tokens.push({ text: text.slice(lastIndex, match.index) });
     }
     const raw = match[0];
-    if (raw.startsWith('**') && raw.endsWith('**')) {
+    if (raw.startsWith('[[') && raw.endsWith(']]')) {
+      const inner = raw.slice(2, -2);
+      const pipe = inner.indexOf('|');
+      const term = pipe >= 0 ? inner.slice(0, pipe) : inner;
+      const label = pipe >= 0 ? inner.slice(pipe + 1) : inner;
+      tokens.push({ text: label.trim(), term: glossaryKey(term) });
+    } else if (raw.startsWith('**') && raw.endsWith('**')) {
       tokens.push({ text: raw.slice(2, -2), bold: true });
     } else if (raw.startsWith('*') && raw.endsWith('*')) {
       tokens.push({ text: raw.slice(1, -1), italic: true });
