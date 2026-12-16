@@ -33,7 +33,7 @@ import {
   QuestionImage,
 } from '../types/exam';
 import { formatOvertime, formatTime } from '../utils/examEngine';
-import { buildIssueUrl, copyText, ISSUE_KINDS } from '../utils/studyLinks';
+import { buildIssueUrl, copyText, ISSUE_KINDS, safeUrl } from '../utils/studyLinks';
 import { ExamMode, TimerMode } from '../types/exam';
 import { CalculatorModal } from './CalculatorModal';
 import { ImageLightbox } from './ImageLightbox';
@@ -233,7 +233,21 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
 
   useEffect(() => {
     setIssueMenuOpen(false);
+    setCopiedSearch(false);
   }, [currentQuestionId]);
+
+  // Close Report-issue menu on outside click
+  const issueMenuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!issueMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (issueMenuRef.current && !issueMenuRef.current.contains(e.target as Node)) {
+        setIssueMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    return () => window.removeEventListener('mousedown', onPointerDown);
+  }, [issueMenuOpen]);
 
   // Authentic USMLE Keyboard Controls: A-F select choices, Esc closes dialogs/menus
   useEffect(() => {
@@ -648,7 +662,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 <div
                   role="menu"
                   aria-label="Exam Settings"
-                  className="absolute right-0 top-[54px] z-50 w-64 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 shadow-2xl divide-y divide-slate-200 dark:divide-slate-700"
+                  className="absolute right-0 top-[54px] z-50 w-64 max-h-[calc(100vh-70px)] overflow-y-auto nbme-scroll rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] text-slate-900 dark:text-slate-100 shadow-2xl divide-y divide-slate-200 dark:divide-slate-700"
                 >
                   {/* Resize Text */}
                   <div className="p-3 space-y-2">
@@ -846,7 +860,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                 </label>
 
                 <div className="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-                  <div className="relative">
+                  <div className="relative" ref={issueMenuRef}>
                     <button
                       type="button"
                       onClick={() => setIssueMenuOpen((o) => !o)}
@@ -860,7 +874,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                     {issueMenuOpen && (
                       <div
                         role="menu"
-                        className="absolute right-0 top-6 z-40 w-72 rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl p-1.5 text-xs"
+                        className="absolute right-0 top-6 z-40 w-72 max-w-[calc(100vw-7rem)] rounded-[3px] border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#131f30] shadow-2xl p-1.5 text-xs"
                       >
                         <div className="px-2 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                           Opens a prefilled GitHub issue for <span className="font-mono">{question.id}</span>
@@ -873,6 +887,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                               kind,
                               userAnswer: isReviewMode || isTutorChecked ? currentAnswer : undefined,
                               location: isReviewMode ? 'review' : 'exam',
+                              revealKey: isReviewMode || isTutorChecked,
                             })}
                             target="_blank"
                             rel="noreferrer"
@@ -1103,9 +1118,9 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                   {/* Study links: tags, AnKing, video */}
                   {tags && (
                     <div className="flex flex-wrap items-center gap-2 text-xs" data-testid="study-links">
-                      {tags.video?.url && (
+                      {tags.video && safeUrl(tags.video.url) && (
                         <a
-                          href={tags.video.url}
+                          href={safeUrl(tags.video.url)}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold"

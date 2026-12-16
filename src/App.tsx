@@ -207,10 +207,30 @@ export default function App() {
     return record;
   }, [exams, progressVersion]);
 
-  // Persist activeSession and completed block analytics locally
+  // Persist activeSession every change (timers must survive a reload)
   useEffect(() => {
     if (!activeSession) return;
     saveExamSession(activeSession, LOCAL_SCOPE);
+  }, [activeSession]);
+
+  // Analytics snapshot only when something scoreable changes, not every timer tick
+  const analyticsSignature = activeSession
+    ? [
+        activeSession.examId,
+        activeSession.startedAt,
+        activeSession.phase,
+        activeSession.midReview ? 'm' : '',
+        activeSession.blocks.map((b) => b.status).join(','),
+        JSON.stringify(activeSession.answers),
+        JSON.stringify(activeSession.marked),
+      ].join('|')
+    : '';
+  const latestSessionRef = useRef(activeSession);
+  latestSessionRef.current = activeSession;
+
+  useEffect(() => {
+    const activeSession = latestSessionRef.current;
+    if (!activeSession) return;
 
     const hasCompletedBlock =
       activeSession.phase === 'summary' ||
@@ -224,7 +244,11 @@ export default function App() {
         upsertAnalyticsAttempt(attemptSnap, LOCAL_SCOPE);
       }
     }
-  }, [activeSession, examMap]);
+  }, [analyticsSignature, examMap]);
+
+  const onBlockGridRef = useRef(false);
+  onBlockGridRef.current =
+    route.view === 'session' && route.subView === 'in_block_review';
 
   // Active Block Timer Loop (ticks every 1s during active exam phase)
   useEffect(() => {
@@ -253,7 +277,9 @@ export default function App() {
           idx === prev.currentBlockIndex ? nextBlock : b
         );
 
-        const qid = currBlock.questionIds[prev.currentItemIndex];
+        const qid = onBlockGridRef.current
+          ? undefined
+          : currBlock.questionIds[prev.currentItemIndex];
         const updated: ExamSessionState = {
           ...prev,
           blocks: nextBlocks,
@@ -549,16 +575,20 @@ export default function App() {
   ) => {
     const saved = loadExamSession(examId, LOCAL_SCOPE);
     if (!saved || !examMap.has(examId)) return;
-    const unfinished = saved.phase === 'exam' || saved.phase === 'break';
+    const finished =
+      saved.phase === 'summary' || (saved.phase === 'review' && !saved.midReview);
+    // Never open an unsubmitted block in review mode: that would reveal its key.
+    if (!finished && saved.blocks[blockIndex]?.status !== 'completed') return;
+    const midReview = finished
+      ? undefined
+      : saved.midReview ?? {
+          resumePhase: saved.phase === 'break' ? ('break' as const) : ('exam' as const),
+          blockIndex: saved.currentBlockIndex,
+          itemIndex: saved.currentItemIndex,
+        };
     const nextSession: ExamSessionState = {
       ...saved,
-      midReview: unfinished
-        ? {
-            resumePhase: saved.phase as 'exam' | 'break',
-            blockIndex: saved.currentBlockIndex,
-            itemIndex: saved.currentItemIndex,
-          }
-        : saved.midReview,
+      midReview,
       phase: 'review',
       currentBlockIndex: blockIndex,
       currentItemIndex: itemIndex,
@@ -829,6 +859,7 @@ export default function App() {
   if (activeSession.phase === 'interim') {
     return (
       <ReviewSummaryScreen
+        key="rs-interim"
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
@@ -866,6 +897,7 @@ export default function App() {
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
+        key="rs-final"
         mode="final_summary"
         darkMode={prefs.darkMode}
         onToggleDarkMode={() =>
@@ -900,6 +932,7 @@ export default function App() {
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
+        key="rs-block"
         mode="in_block_review"
         darkMode={prefs.darkMode}
         onToggleDarkMode={() =>

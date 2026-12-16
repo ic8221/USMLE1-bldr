@@ -19,7 +19,7 @@ export const ISSUE_KINDS = [
 export function buildIssueUrl(
   exam: LoadedExam,
   q: Question,
-  opts: { kind?: string; userAnswer?: string; location?: string } = {}
+  opts: { kind?: string; userAnswer?: string; location?: string; revealKey?: boolean } = {}
 ): string {
   const kind = opts.kind ?? 'Other';
   const title = `[${q.id}] ${kind}`;
@@ -33,7 +33,9 @@ export function buildIssueUrl(
     '',
     '',
     '---',
-    `Key in JSON: ${q.correct_answer}${opts.userAnswer ? ` · I picked: ${opts.userAnswer}` : ''}`,
+    opts.revealKey === false
+      ? '(reported during an unsubmitted item, so the key is left out)'
+      : `Key in JSON: ${q.correct_answer}${opts.userAnswer ? ` · I picked: ${opts.userAnswer}` : ''}`,
     `Images: ${
       (q.images ?? [])
         .map((i) => (i.file.startsWith('blob:') || i.file.startsWith('data:') ? i.label || 'image' : i.file))
@@ -72,5 +74,16 @@ export async function copyText(text: string): Promise<boolean> {
     return ok;
   } catch {
     return false;
+  }
+}
+
+/** Returns the URL only if it is http(s); guards tag data bound to <a href>. */
+export function safeUrl(url?: string | null): string | undefined {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : undefined;
+  } catch {
+    return undefined;
   }
 }

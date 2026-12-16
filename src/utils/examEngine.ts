@@ -369,6 +369,14 @@ export interface ExamSummaryStats {
   blockStats: BlockSummaryStats[];
 }
 
+/** A block the student never started and never answered in (exam ended early). */
+export function isUnscoredBlock(
+  block: BlockState,
+  answers: Record<string, string>
+): boolean {
+  return block.status === 'not_started' && !block.questionIds.some((id) => answers[id]);
+}
+
 export function computeExamSummary(
   session: ExamSessionState,
   questionMap: Map<string, Question>
@@ -402,12 +410,16 @@ export function computeExamSummary(
     const unanswered = total - answered;
     const percent = total > 0 ? Math.round((correct / total) * 100) : 0;
 
-    totalQuestions += total;
-    totalAnswered += answered;
-    totalCorrect += correct;
-    totalIncorrect += incorrect;
-    totalElapsedSeconds += block.elapsedSeconds;
-    totalOvertimeSeconds += block.overtimeSeconds;
+    // Blocks never started (exam ended early) are not scored, matching the
+    // analytics snapshot and the score report.
+    if (!isUnscoredBlock(block, session.answers)) {
+      totalQuestions += total;
+      totalAnswered += answered;
+      totalCorrect += correct;
+      totalIncorrect += incorrect;
+      totalElapsedSeconds += block.elapsedSeconds;
+      totalOvertimeSeconds += block.overtimeSeconds;
+    }
 
     return {
       blockIndex: block.blockIndex,
@@ -459,8 +471,8 @@ export function computeProgressBadge(
     const summary = computeExamSummary(session, questionMap);
     return {
       status: 'completed',
-      answeredCount,
-      totalCount,
+      answeredCount: summary.answered,
+      totalCount: summary.totalQuestions,
       currentBlockIndex: session.blocks.length - 1,
       totalBlocks: session.blocks.length,
       scorePercent: summary.percent,
@@ -472,7 +484,13 @@ export function computeProgressBadge(
     status: 'in_progress',
     answeredCount,
     totalCount,
-    currentBlockIndex: session.currentBlockIndex,
+    // During a mid-exam review, show the block the student will resume
+    currentBlockIndex: session.midReview
+      ? Math.min(
+          session.blocks.length - 1,
+          session.midReview.blockIndex + (session.midReview.resumePhase === 'break' ? 1 : 0)
+        )
+      : session.currentBlockIndex,
     totalBlocks: session.blocks.length,
     phase: session.phase,
   };

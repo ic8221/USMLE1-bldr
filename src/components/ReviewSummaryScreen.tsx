@@ -18,6 +18,7 @@ import {
   computeExamSummary,
   formatOvertime,
   formatTime,
+  isUnscoredBlock,
 } from '../utils/examEngine';
 import { ScoreReport } from './ScoreReport';
 
@@ -56,7 +57,23 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
   onResetAndRestart,
 }) => {
   const isInterim = mode === 'interim';
-  const [view, setView] = useState<'report' | 'items'>('report');
+  // Remember the chosen tab per exam so returning from an item keeps it
+  const viewKey = `nbme:reviewView:${exam.exam_id}`;
+  const [view, setViewState] = useState<'report' | 'items'>(() => {
+    try {
+      return sessionStorage.getItem(viewKey) === 'items' ? 'items' : 'report';
+    } catch {
+      return 'report';
+    }
+  });
+  const setView = (next: 'report' | 'items') => {
+    setViewState(next);
+    try {
+      sessionStorage.setItem(viewKey, next);
+    } catch {
+      // storage unavailable: keep in memory only
+    }
+  };
   const [filter, setFilter] = useState<ReviewFilter>('all');
   const [selectedBlockFilter, setSelectedBlockFilter] = useState<number | 'all'>(
     mode === 'in_block_review' ? session.currentBlockIndex : 'all'
@@ -83,6 +100,10 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
         return;
       }
       if (isInterim && blk.status !== 'completed') {
+        return;
+      }
+      // Never-started blocks (exam ended early) are not scored or revealed
+      if (mode === 'final_summary' && isUnscoredBlock(blk, session.answers)) {
         return;
       }
       if (
@@ -365,7 +386,7 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                           Block {blk.blockIndex + 1}
                         </td>
                         <td className="px-4 py-3 font-mono font-semibold text-slate-900 dark:text-white">
-                          {blk.percent}%
+                          {blk.status === 'not_started' && blk.answered === 0 ? '—' : `${blk.percent}%`}
                         </td>
                         <td className="px-4 py-3 font-mono text-slate-700 dark:text-slate-300">
                           {blk.correct} / {blk.totalQuestions}
@@ -428,7 +449,9 @@ export const ReviewSummaryScreen: React.FC<ReviewSummaryScreenProps> = ({
                   className="px-3 py-1.5 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100"
                 >
                   <option value="all">All Blocks</option>
-                  {session.blocks.filter((b) => !isInterim || b.status === 'completed').map((b) => (
+                  {session.blocks
+                    .filter((b) => (isInterim ? b.status === 'completed' : !isUnscoredBlock(b, session.answers)))
+                    .map((b) => (
                     <option key={b.blockIndex} value={b.blockIndex}>
                       Block {b.blockIndex + 1}
                     </option>

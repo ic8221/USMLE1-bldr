@@ -295,3 +295,20 @@ test('markdown parser extracts GFM tables, lists, paragraphs, and inline bold/it
   assert.equal(formatTime(4500), '1:15:00');
   assert.equal(formatTime(1800), '30:00');
 });
+
+test('ending early does not score never-started blocks in the summary', async () => {
+  const { DEMO_EXAM } = await import('../data/demoExam.ts');
+  const { computeExamSummary, computeProgressBadge } = await import('./examEngine.ts');
+  const config = { ...createDefaultExamConfig(DEMO_EXAM.questions), questionsPerBlock: 1, totalBlocks: 3 };
+  let s = createExamSession(DEMO_EXAM, config, 1000);
+  const q0 = DEMO_EXAM.questions[0];
+  s = { ...s, answers: { [q0.id]: q0.correct_answer } };
+  s = completeCurrentBlock(s, false, 2000);
+  s = { ...s, phase: 'summary' as const };
+  const qMap = new Map(DEMO_EXAM.questions.map((q) => [q.id, q]));
+  const sum = computeExamSummary(s, qMap);
+  assert.equal(sum.totalQuestions, 1);
+  assert.equal(sum.percent, 100);
+  const badge = computeProgressBadge(s, qMap)!;
+  assert.equal(badge.totalCount, 1);
+});

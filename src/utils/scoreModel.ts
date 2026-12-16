@@ -95,9 +95,9 @@ const DISCIPLINE_RULES: [RegExp, string][] = [
 ];
 
 export function normalizeDiscipline(raw?: string): string {
-  if (!raw || !raw.trim()) return 'Pathology';
+  if (!raw || !raw.trim()) return 'Other';
   for (const [re, bucket] of DISCIPLINE_RULES) if (re.test(raw)) return bucket;
-  return raw.trim();
+  return 'Other';
 }
 
 export const TASK_BUCKETS = [
@@ -237,17 +237,25 @@ export function tierFor(prob: number): { tier: ReadinessTier; label: string } {
   return { tier: 'at_risk', label: 'At risk' };
 }
 
-function pctForProbability(prob: number, sigma: number): number {
-  // invert Phi with a short bisection (monotone)
-  let lo = -6;
-  let hi = 6;
+/**
+ * Percent correct at which the pass likelihood reaches `prob`, solved with the
+ * sigma that applies at that percent (not the student's current one).
+ * Returns 100 when the target is out of reach on this many items.
+ */
+function pctForProbability(prob: number, items: number): number {
+  const at = (pct: number) => {
+    const predicted = REGRESSION_INTERCEPT + REGRESSION_SLOPE * pct;
+    return normalCdf((predicted - STEP1_PASSING_SCORE) / predictionSigma(pct, items));
+  };
+  if (at(100) < prob) return 100;
+  let lo = 0;
+  let hi = 100;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (normalCdf(mid) < prob) lo = mid;
+    if (at(mid) < prob) lo = mid;
     else hi = mid;
   }
-  const z = (lo + hi) / 2;
-  return (STEP1_PASSING_SCORE + z * sigma - REGRESSION_INTERCEPT) / REGRESSION_SLOPE;
+  return hi;
 }
 
 export function predictPass(correct: number, items: number): PassPrediction | null {
@@ -257,8 +265,8 @@ export function predictPass(correct: number, items: number): PassPrediction | nu
   const sigma = predictionSigma(pct, items);
   const prob = normalCdf((predicted - STEP1_PASSING_SCORE) / sigma) * 100;
   const { tier, label } = tierFor(prob);
-  const pctFor90 = pctForProbability(0.9, sigma);
-  const pctFor95 = pctForProbability(0.95, sigma);
+  const pctFor90 = pctForProbability(0.9, items);
+  const pctFor95 = pctForProbability(0.95, items);
   return {
     percentCorrect: pct,
     itemsScored: items,
@@ -297,14 +305,16 @@ export function combinedReadiness(
   if (usable.length === 0) return null;
   let wSum = 0;
   let pctSum = 0;
-  let items = 0;
+  let w2OverN = 0;
   usable.forEach((a, i) => {
     const w = i + 1;
     wSum += w;
     pctSum += w * ((a.correct / a.items) * 100);
-    items += a.items;
+    w2OverN += (w * w) / a.items;
   });
   const pct = pctSum / wSum;
+  // Effective sample size of a weighted mean of proportions: (sum w)^2 / sum(w^2 / n)
+  const items = Math.round((wSum * wSum) / w2OverN);
   const pred = predictPass((pct / 100) * items, items)!;
   let trend = 0;
   if (usable.length >= 2) {

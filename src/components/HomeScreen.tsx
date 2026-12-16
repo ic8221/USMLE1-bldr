@@ -319,7 +319,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                             <Play className="w-3.5 h-3.5" aria-hidden="true" />
                             In Progress: {progress.answeredCount}/
                             {progress.totalCount} answered ·{' '}
-                            {progress.phase === 'break'
+                            {progress.phase === 'interim' || progress.phase === 'review'
+                              ? `Mid-Exam Review (resumes at Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks})`
+                              : progress.phase === 'break'
                               ? `Inter-Block Break (after Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks})`
                               : `Block ${progress.currentBlockIndex + 1} of ${progress.totalBlocks}`}
                           </span>

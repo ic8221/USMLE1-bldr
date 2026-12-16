@@ -6,6 +6,7 @@ import {
   LoadedExam,
   Question,
 } from '../types/exam';
+import { isUnscoredBlock } from './examEngine';
 import {
   normalizeDiscipline,
   normalizeSystem,
@@ -230,7 +231,7 @@ export function buildAttemptSnapshot(
     // than counted as all-wrong, so the report reflects what was attempted.
     const isBlockCompleted =
       blk.status === 'completed' ||
-      (isExamFinished(session) && blk.status !== 'not_started');
+      (isExamFinished(session) && !isUnscoredBlock(blk, session.answers));
 
     blk.questionIds.forEach((qid, itemIdx) => {
       const q = qMap.get(qid);
@@ -699,7 +700,7 @@ export function computeAnalyticsDashboard(
             correctAnswer: item.correctAnswer,
             stemPreview: item.stemPreview,
             educationalObjective: item.educationalObjective,
-            canReviewInPortal: canJumpToActive,
+            canReviewInPortal: canJumpToActive && isCompleted,
           });
         }
       }
