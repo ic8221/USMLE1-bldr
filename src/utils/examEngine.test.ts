@@ -5,6 +5,7 @@ import {
   calculateAutoBlockTimeSeconds,
   completeCurrentBlock,
   computeExamSummary,
+  computeProgressBadge,
   createDefaultExamConfig,
   createExamSession,
   formatOvertime,
@@ -317,4 +318,67 @@ test('table rows do not split on the pipe inside [[term|label]] links', () => {
   if (blocks[0].type === 'table') {
     assert.deepEqual(blocks[0].rows[0], ['[[Bicuspid aortic valve|Bicuspid]]', 'Turner syndrome']);
   }
+});
+
+test('ended-early exam excludes never-started blocks from computeExamSummary and computeProgressBadge', () => {
+  const qs = makeMockQuestions(4, 1);
+  const exam: LoadedExam = {
+    exam_id: 'nbme_26',
+    title: 'NBME 26',
+    source: 'local',
+    questions: qs,
+    sections: [1],
+  };
+  const cfg = {
+    ...createDefaultExamConfig(qs, 'all'),
+    questionsPerBlock: 2,
+    totalBlocks: 2,
+  };
+  let session = createExamSession(exam, cfg, 1000);
+  session.answers[qs[0].id] = 'A'; // correct
+  session.answers[qs[1].id] = 'B'; // correct
+  session = completeCurrentBlock(session, false, 2000); // Block 1 completed, Block 2 not_started
+  session = { ...session, phase: 'summary', completedAt: 3000 };
+
+  const qMap = new Map(qs.map((q) => [q.id, q]));
+  const summary = computeExamSummary(session, qMap);
+  assert.equal(summary.totalQuestions, 2);
+  assert.equal(summary.correct, 2);
+  assert.equal(summary.unanswered, 0);
+  assert.equal(summary.percent, 100);
+
+  const badge = computeProgressBadge(session, qMap)!;
+  assert.equal(badge.status, 'completed');
+  assert.equal(badge.totalCount, 2);
+  assert.equal(badge.scorePercent, 100);
+});
+
+test('computeProgressBadge preserves active block index during mid-exam review', () => {
+  const qs = makeMockQuestions(4, 1);
+  const exam: LoadedExam = {
+    exam_id: 'nbme_26',
+    title: 'NBME 26',
+    source: 'local',
+    questions: qs,
+    sections: [1],
+  };
+  const cfg = {
+    ...createDefaultExamConfig(qs, 'all'),
+    questionsPerBlock: 2,
+    totalBlocks: 2,
+  };
+  let session = createExamSession(exam, cfg, 1000);
+  session = completeCurrentBlock(session, false, 2000);
+  session = startNextBlock(session, 2500); // now on block 1 (Block 2)
+  session = {
+    ...session,
+    phase: 'review',
+    currentBlockIndex: 0,
+    currentItemIndex: 0,
+    midReview: { resumePhase: 'exam', blockIndex: 1, itemIndex: 0 },
+  };
+  const qMap = new Map(qs.map((q) => [q.id, q]));
+  const badge = computeProgressBadge(session, qMap)!;
+  assert.equal(badge.status, 'in_progress');
+  assert.equal(badge.currentBlockIndex, 1);
 });

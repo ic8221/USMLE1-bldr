@@ -237,17 +237,16 @@ export function tierFor(prob: number): { tier: ReadinessTier; label: string } {
   return { tier: 'at_risk', label: 'At risk' };
 }
 
-function pctForProbability(prob: number, sigma: number): number {
-  // invert Phi with a short bisection (monotone)
-  let lo = -6;
-  let hi = 6;
+function pctForProbability(prob: number, items: number): number {
+  let lo = 0;
+  let hi = 100;
+  const probPct = prob * 100;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (normalCdf(mid) < prob) lo = mid;
+    if (passProbabilityAt(mid, items) < probPct) lo = mid;
     else hi = mid;
   }
-  const z = (lo + hi) / 2;
-  return (STEP1_PASSING_SCORE + z * sigma - REGRESSION_INTERCEPT) / REGRESSION_SLOPE;
+  return Math.min(100, (lo + hi) / 2);
 }
 
 export function predictPass(correct: number, items: number): PassPrediction | null {
@@ -257,8 +256,8 @@ export function predictPass(correct: number, items: number): PassPrediction | nu
   const sigma = predictionSigma(pct, items);
   const prob = normalCdf((predicted - STEP1_PASSING_SCORE) / sigma) * 100;
   const { tier, label } = tierFor(prob);
-  const pctFor90 = pctForProbability(0.9, sigma);
-  const pctFor95 = pctForProbability(0.95, sigma);
+  const pctFor90 = pctForProbability(0.9, items);
+  const pctFor95 = pctForProbability(0.95, items);
   return {
     percentCorrect: pct,
     itemsScored: items,
@@ -297,15 +296,16 @@ export function combinedReadiness(
   if (usable.length === 0) return null;
   let wSum = 0;
   let pctSum = 0;
-  let items = 0;
+  let varianceDenom = 0;
   usable.forEach((a, i) => {
     const w = i + 1;
     wSum += w;
     pctSum += w * ((a.correct / a.items) * 100);
-    items += a.items;
+    varianceDenom += (w * w) / a.items;
   });
   const pct = pctSum / wSum;
-  const pred = predictPass((pct / 100) * items, items)!;
+  const effectiveItems = Math.max(1, Math.round((wSum * wSum) / varianceDenom));
+  const pred = predictPass((pct / 100) * effectiveItems, effectiveItems)!;
   let trend = 0;
   if (usable.length >= 2) {
     const first = (usable[0].correct / usable[0].items) * 100;

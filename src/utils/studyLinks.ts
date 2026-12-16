@@ -11,6 +11,10 @@ export const ISSUE_KINDS = [
   'Other',
 ] as const;
 
+export function isSafeExternalUrl(url?: string | null): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url.trim()));
+}
+
 /**
  * Prefilled GitHub "new issue" link for a question that converted badly from
  * the PDFs (image, stem, key, explanation, tags). Opens in a new tab; the
@@ -19,11 +23,21 @@ export const ISSUE_KINDS = [
 export function buildIssueUrl(
   exam: LoadedExam,
   q: Question,
-  opts: { kind?: string; userAnswer?: string; location?: string } = {}
+  opts: {
+    kind?: string;
+    userAnswer?: string;
+    location?: string;
+    includeKey?: boolean;
+  } = {}
 ): string {
   const kind = opts.kind ?? 'Other';
   const title = `[${q.id}] ${kind}`;
   const stem = q.stem.replace(/\s+/g, ' ').slice(0, 400);
+  const answerLine = opts.includeKey
+    ? `Key in JSON: ${q.correct_answer}${opts.userAnswer ? ` · I picked: ${opts.userAnswer}` : ''}`
+    : opts.userAnswer
+    ? `I picked: ${opts.userAnswer}`
+    : '';
   const lines = [
     `**Question:** \`${q.id}\` (${exam.title}, section ${q.section_number}, item ${q.item_number}${q.page ? `, PDF page ${q.page}` : ''})`,
     opts.location ? `**Where in the app:** ${opts.location}` : '',
@@ -33,7 +47,7 @@ export function buildIssueUrl(
     '',
     '',
     '---',
-    `Key in JSON: ${q.correct_answer}${opts.userAnswer ? ` · I picked: ${opts.userAnswer}` : ''}`,
+    answerLine,
     `Images: ${
       (q.images ?? [])
         .map((i) => (i.file.startsWith('blob:') || i.file.startsWith('data:') ? i.label || 'image' : i.file))

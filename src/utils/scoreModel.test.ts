@@ -7,6 +7,7 @@ import {
   normalizeDiscipline,
   normalizeSystem,
   normalizeTaskType,
+  passProbabilityAt,
   predictPass,
 } from './scoreModel.ts';
 
@@ -68,4 +69,11 @@ test('category profile shrinks tiny samples and ranks real gaps', () => {
 
 test('AnKing searches merge without duplicates', () => {
   assert.equal(mergeAnkingSearches(['nid:1,2', 'nid:2,3', undefined, '']), 'nid:1,2,3');
+});
+
+test('pctFor90 is consistent with passProbabilityAt even for small blocks', () => {
+  const smallLow = predictPass(2, 20)!;
+  const probAtTarget = passProbabilityAt(smallLow.pctFor90, 20);
+  assert.ok(Math.abs(probAtTarget - 90) < 0.1, `Expected ~90, got ${probAtTarget}`);
+  assert.ok(smallLow.pctFor90 <= 100);
 });

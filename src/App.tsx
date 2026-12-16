@@ -96,8 +96,13 @@ export default function App() {
   const [folderNotice, setFolderNotice] = useState<string | null>(null);
   const [isLoadingFolder, setIsLoadingFolder] = useState(false);
   const [progressVersion, setProgressVersion] = useState(0);
+  const [summaryTab, setSummaryTab] = useState<'report' | 'items'>('report');
 
   const objectUrlsRef = useRef<string[]>([]);
+  const isInBlockReviewRef = useRef(false);
+  isInBlockReviewRef.current =
+    route.view === 'session' && route.subView === 'in_block_review';
+  const lastAnalyticsSyncRef = useRef<string>('');
 
   const revokeManagedObjectUrls = useCallback(() => {
     for (const url of objectUrlsRef.current) {
@@ -207,7 +212,7 @@ export default function App() {
     return record;
   }, [exams, progressVersion]);
 
-  // Persist activeSession and completed block analytics locally
+  // Persist activeSession locally and sync analytics only on meaningful state transitions (not 1s ticks)
   useEffect(() => {
     if (!activeSession) return;
     saveExamSession(activeSession, LOCAL_SCOPE);
@@ -217,12 +222,25 @@ export default function App() {
       activeSession.phase === 'review' ||
       activeSession.blocks.some((b) => b.status === 'completed');
 
-    if (hasCompletedBlock) {
-      const ex = examMap.get(activeSession.examId);
-      if (ex) {
-        const attemptSnap = buildAttemptSnapshot(ex, activeSession);
-        upsertAnalyticsAttempt(attemptSnap, LOCAL_SCOPE);
-      }
+    if (!hasCompletedBlock) return;
+
+    const syncKey = [
+      activeSession.examId,
+      activeSession.startedAt,
+      activeSession.phase,
+      activeSession.completedAt ?? '',
+      activeSession.blocks.map((b) => `${b.status}:${b.completedAt ?? ''}`).join(','),
+      JSON.stringify(activeSession.answers),
+      JSON.stringify(activeSession.marked),
+    ].join('|');
+
+    if (syncKey === lastAnalyticsSyncRef.current) return;
+
+    const ex = examMap.get(activeSession.examId);
+    if (ex) {
+      lastAnalyticsSyncRef.current = syncKey;
+      const attemptSnap = buildAttemptSnapshot(ex, activeSession);
+      upsertAnalyticsAttempt(attemptSnap, LOCAL_SCOPE);
     }
   }, [activeSession, examMap]);
 
@@ -253,7 +271,9 @@ export default function App() {
           idx === prev.currentBlockIndex ? nextBlock : b
         );
 
-        const qid = currBlock.questionIds[prev.currentItemIndex];
+        const qid = !isInBlockReviewRef.current
+          ? currBlock.questionIds[prev.currentItemIndex]
+          : undefined;
         const updated: ExamSessionState = {
           ...prev,
           blocks: nextBlocks,
@@ -500,6 +520,7 @@ export default function App() {
     setActiveSession(newSession);
     setActiveNotes(loadExamNotes(exam.exam_id, LOCAL_SCOPE));
     setIsPaused(false);
+    setSummaryTab('report');
     setProgressVersion((v) => v + 1);
     setRoute({ view: 'session', examId: exam.exam_id });
   };
@@ -514,6 +535,7 @@ export default function App() {
     setActiveSession(resumed);
     setActiveNotes(loadExamNotes(examId, LOCAL_SCOPE));
     setIsPaused(false);
+    setSummaryTab('report');
     setRoute({ view: 'session', examId });
   };
 
@@ -522,6 +544,7 @@ export default function App() {
     if (activeSession?.examId === examId) {
       setActiveSession(null);
     }
+    setSummaryTab('report');
     setProgressVersion((v) => v + 1);
   };
 
@@ -549,6 +572,13 @@ export default function App() {
   ) => {
     const saved = loadExamSession(examId, LOCAL_SCOPE);
     if (!saved || !examMap.has(examId)) return;
+    const targetBlock = saved.blocks[blockIndex];
+    const examFinished =
+      saved.phase === 'summary' ||
+      (saved.phase === 'review' && !saved.midReview);
+    if (!targetBlock || (targetBlock.status !== 'completed' && !examFinished)) {
+      return;
+    }
     const unfinished = saved.phase === 'exam' || saved.phase === 'break';
     const nextSession: ExamSessionState = {
       ...saved,
@@ -656,6 +686,7 @@ export default function App() {
 
   const handleEndCurrentBlock = () => {
     setIsPaused(false);
+    setSummaryTab('report');
     setActiveSession((prev) => (prev ? completeCurrentBlock(prev, false) : prev));
     if (route.view === 'session') {
       setRoute({ view: 'session', examId: route.examId });
@@ -670,6 +701,7 @@ export default function App() {
   // Mid-exam review: look at submitted blocks without finishing the exam
   const handleOpenMidReview = () => {
     setIsPaused(false);
+    setSummaryTab('report');
     setActiveSession((prev) => {
       if (!prev || (prev.phase !== 'exam' && prev.phase !== 'break')) return prev;
       return {
@@ -718,13 +750,17 @@ export default function App() {
 
   const handleEndExamEarly = () => {
     setIsPaused(false);
+    setSummaryTab('report');
+    const now = Date.now();
     setActiveSession((prev) =>
       prev
         ? {
             ...prev,
             phase: 'summary',
+            midReview: undefined,
             breakRunning: false,
-            completedAt: Date.now(),
+            completedAt: now,
+            updatedAt: now,
           }
         : prev
     );
@@ -829,10 +865,13 @@ export default function App() {
   if (activeSession.phase === 'interim') {
     return (
       <ReviewSummaryScreen
+        key="interim"
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
         mode="interim"
+        activeTab={summaryTab}
+        onChangeTab={setSummaryTab}
         darkMode={prefs.darkMode}
         onToggleDarkMode={() =>
           setPrefs((p) => ({ ...p, darkMode: !p.darkMode }))
@@ -863,10 +902,13 @@ export default function App() {
   if (activeSession.phase === 'summary') {
     return (
       <ReviewSummaryScreen
+        key="final_summary"
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
         mode="final_summary"
+        activeTab={summaryTab}
+        onChangeTab={setSummaryTab}
         darkMode={prefs.darkMode}
         onToggleDarkMode={() =>
           setPrefs((p) => ({ ...p, darkMode: !p.darkMode }))
@@ -897,6 +939,7 @@ export default function App() {
   if (activeSession.phase === 'exam' && route.subView === 'in_block_review') {
     return (
       <ReviewSummaryScreen
+        key="in_block_review"
         exam={activeExam}
         session={activeSession}
         questionMap={activeQuestionMap}
