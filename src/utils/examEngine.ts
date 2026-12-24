@@ -11,7 +11,6 @@ import {
 } from '../types/exam';
 
 export const DEFAULT_QUESTIONS_PER_BLOCK = 20;
-export const DEFAULT_MAX_BLOCKS = 8;
 export const SECONDS_PER_QUESTION = 90; // 1.5 minutes per question
 export const DEFAULT_BREAK_POOL_SECONDS = 45 * 60; // 45 minutes
 
@@ -60,9 +59,7 @@ export function createDefaultExamConfig(
       ? DEFAULT_QUESTIONS_PER_BLOCK
       : Math.max(1, totalScoped);
 
-  const maxBlocks = calculateMaxBlocks(totalScoped, questionsPerBlock);
-  const totalBlocks =
-    maxBlocks > DEFAULT_MAX_BLOCKS ? DEFAULT_MAX_BLOCKS : Math.max(1, maxBlocks);
+  const totalBlocks = Math.max(1, calculateMaxBlocks(totalScoped, questionsPerBlock));
 
   const firstBlockSize = Math.min(questionsPerBlock, totalScoped);
   const timePerBlockSeconds = calculateAutoBlockTimeSeconds(firstBlockSize);

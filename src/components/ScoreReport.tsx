@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   Clipboard,
+  Download,
   ExternalLink,
   Info,
   PlayCircle,
@@ -13,6 +14,12 @@ import {
 } from 'lucide-react';
 import { AnalyticsItemRecord, ExamSessionState, LoadedExam } from '../types/exam';
 import { buildAttemptSnapshot } from '../utils/analyticsEngine';
+import {
+  buildReportExport,
+  downloadTextFile,
+  MIN_ITEMS_FOR_ESTIMATE,
+  reportExportFilename,
+} from '../utils/reportExport';
 import {
   buildCategoryProfile,
   CategoryProfileRow,
@@ -239,12 +246,32 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
   }
 
   const thin = total < 80;
-  const tooFew = total < 20;
+  const tooFew = total < MIN_ITEMS_FOR_ESTIMATE;
   const roundedProb = Math.round(prediction.passProbability);
   const hasStudyVideos = studyList.some((m) => isSafeExternalUrl(m.videoUrl));
 
   return (
     <div className="space-y-6" data-testid="score-report">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl">
+          Download every question's result, answers, timing and topic as one file you can upload to your own AI. It
+          leaves out the question text, answer choices, images and explanations.
+        </p>
+        <button
+          type="button"
+          onClick={() =>
+            downloadTextFile(
+              reportExportFilename(exam, session),
+              buildReportExport({ exam, session, items, prediction, scope })
+            )
+          }
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[3px] bg-[#1c4872] hover:bg-[#24598b] text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <Download className="w-3.5 h-3.5" aria-hidden="true" />
+          Export report for AI
+        </button>
+      </div>
+
       {/* 1. Pass likelihood */}
       <section className={`${card} p-5 sm:p-6`}>
         <div className="flex flex-wrap items-start justify-between gap-2">

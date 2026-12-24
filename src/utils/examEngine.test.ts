@@ -64,13 +64,13 @@ test('default exam config slices 160 questions into 8 blocks of 20 at 30:00 each
   assert.equal(blocks[7].questionIds.length, 20);
 });
 
-test('200-question exam supports 10 blocks of 20 when totalBlocks is set to 10 (default 8)', () => {
+test('200-question exam defaults to all 200 questions in 10 blocks of 20', () => {
   const qs = makeMockQuestions(200, 4);
   const defaultCfg = createDefaultExamConfig(qs, 'all');
   assert.equal(defaultCfg.questionsPerBlock, 20);
-  assert.equal(defaultCfg.totalBlocks, 8);
+  assert.equal(defaultCfg.totalBlocks, 10);
 
-  const allBlocks = buildExamBlocks(qs, { ...defaultCfg, totalBlocks: 10 });
+  const allBlocks = buildExamBlocks(qs, defaultCfg);
   assert.equal(allBlocks.length, 10);
   assert.equal(allBlocks.reduce((acc, b) => acc + b.questionIds.length, 0), 200);
 });
