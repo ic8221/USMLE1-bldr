@@ -27,7 +27,7 @@ import {
 } from '../utils/analyticsEngine';
 import { formatOvertime, formatTime } from '../utils/examEngine';
 import { buildAttemptSnapshot } from '../utils/analyticsEngine';
-import { combinedReadiness } from '../utils/scoreModel';
+import { combinedReadiness, equatePercent } from '../utils/scoreModel';
 
 interface AnalyticsDashboardProps {
   exams: LoadedExam[];
@@ -89,6 +89,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
         const items = a.items.filter((i) => done.has(i.blockIndex));
         return {
           title: a.examTitle,
+          examId: a.examId,
           correct: items.filter((i) => i.isCorrect).length,
           items: items.length,
           timestamp: a.completedAt ?? a.updatedAt,
@@ -353,9 +354,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                   <div className="text-xs font-medium text-slate-500 dark:text-slate-400">Step 1 pass likelihood (all forms)</div>
                   <div
                     className={`text-4xl font-bold font-mono tabular-nums ${
-                      readiness.passProbability >= 85
+                      readiness.tier === 'very_likely' || readiness.tier === 'likely'
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : readiness.passProbability >= 65
+                        : readiness.tier === 'borderline'
                         ? 'text-amber-600 dark:text-amber-400'
                         : 'text-red-600 dark:text-red-400'
                     }`}
@@ -373,7 +374,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                         key={`${a.title}-${a.timestamp}`}
                         className="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200"
                       >
-                        {i + 1}. {a.title.replace(/^NBME\s+/i, 'NBME ')}: {Math.round((a.correct / a.items) * 100)}%
+                        {i + 1}. {a.title.replace(/^NBME\s+/i, 'NBME ')}: {Math.round((a.correct / a.items) * 100)}% raw, {Math.round(equatePercent((a.correct / a.items) * 100, a.examId))}% equated
                       </span>
                     ))}
                   </div>
@@ -381,9 +382,9 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                     Uses your last {readiness.attemptsUsed} form{readiness.attemptsUsed === 1 ? '' : 's'} (40+ scored items each), newer
                     forms weighted more.
                     {readiness.attemptsUsed >= 2 &&
-                      ` Trend: ${readiness.trendPerAttempt >= 0 ? '+' : ''}${readiness.trendPerAttempt.toFixed(1)}% per form.`}{' '}
-                    Same model as the exam score report: Step 1 pass = 196; percent correct mapped with the published Free 120
-                    regression.
+                      ` Trend: ${readiness.trendPerAttempt >= 0 ? '+' : ''}${readiness.trendPerAttempt.toFixed(1)}% equated per form.`}{' '}
+                    Each form is adjusted for its difficulty first, then read against NBME's published pass data (passing = 62%
+                    equated). Same model as the exam score report.
                   </p>
                 </div>
               </section>

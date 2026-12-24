@@ -24,6 +24,7 @@ import {
   predictPass,
   STEP1_PASSING_SCORE,
 } from '../utils/scoreModel';
+import { calibrationFor } from '../utils/formCalibration';
 import { copyText, isSafeExternalUrl } from '../utils/studyLinks';
 
 type Dimension = 'system' | 'discipline' | 'taskType';
@@ -78,7 +79,7 @@ function CopyButton({
 }
 
 /** Pass-likelihood curve: x = percent correct, y = P(pass). */
-function PassCurve({ pct, items }: { pct: number; items: number }) {
+function PassCurve({ pct, items, examId }: { pct: number; items: number; examId: string }) {
   const W = 420;
   const H = 150;
   const pad = { l: 34, r: 10, t: 10, b: 26 };
@@ -87,9 +88,9 @@ function PassCurve({ pct, items }: { pct: number; items: number }) {
   const sx = (v: number) => pad.l + ((v - xMin) / (xMax - xMin)) * (W - pad.l - pad.r);
   const sy = (p: number) => pad.t + (1 - p / 100) * (H - pad.t - pad.b);
   const pts: string[] = [];
-  for (let v = xMin; v <= xMax; v += 0.5) pts.push(`${sx(v).toFixed(1)},${sy(passProbabilityAt(v, items)).toFixed(1)}`);
+  for (let v = xMin; v <= xMax; v += 0.5) pts.push(`${sx(v).toFixed(1)},${sy(passProbabilityAt(v, items, examId)).toFixed(1)}`);
   const clamped = Math.min(xMax, Math.max(xMin, pct));
-  const you = passProbabilityAt(pct, items);
+  const you = passProbabilityAt(pct, items, examId);
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Pass likelihood by percent correct">
       {[0, 50, 90, 100].map((p) => (
@@ -161,7 +162,8 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
   const total = items.length;
   const correct = items.filter((i) => i.isCorrect).length;
   const overallPct = total ? (correct / total) * 100 : 0;
-  const prediction = predictPass(correct, total);
+  const prediction = predictPass(correct, total, exam.exam_id);
+  const calibration = calibrationFor(exam.exam_id);
 
   const profile = useMemo(() => {
     const pick = (it: AnalyticsItemRecord) =>
@@ -172,9 +174,11 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
       items.map((it) => ({ key: pick(it), isCorrect: it.isCorrect })),
       weights,
       correct,
-      total
+      total,
+      undefined,
+      exam.exam_id
     );
-  }, [items, dimension, correct, total]);
+  }, [items, dimension, correct, total, exam.exam_id]);
 
   // Highest-yield fixes always use organ systems x disciplines combined ranking
   const fixes = useMemo(() => {
@@ -182,13 +186,17 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
       items.map((it) => ({ key: it.system, isCorrect: it.isCorrect })),
       NBME_SYSTEM_WEIGHTS,
       correct,
-      total
+      total,
+      undefined,
+      exam.exam_id
     ).map((r) => ({ ...r, dim: 'system' as const }));
     const dis = buildCategoryProfile(
       items.map((it) => ({ key: it.discipline, isCorrect: it.isCorrect })),
       NBME_DISCIPLINE_WEIGHTS,
       correct,
-      total
+      total,
+      undefined,
+      exam.exam_id
     ).map((r) => ({ ...r, dim: 'discipline' as const }));
     return [...sys, ...dis]
       .filter((r) => r.correct < r.total && r.gainPoints >= 0.3)
@@ -200,7 +208,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
         );
         return { ...r, misses, search: mergeAnkingSearches(misses.map((m) => m.ankingSearch)) };
       });
-  }, [items, correct, total]);
+  }, [items, correct, total, exam.exam_id]);
 
   const missed = items.filter((i) => !i.isCorrect);
   const guessed = items.filter((i) => i.isCorrect && session.marked[i.questionId]);
@@ -259,7 +267,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
               )}
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              If you sat Step 1 within about a week, scoring like this.
+              If you sat Step 1 within about two weeks, scoring like this.
             </p>
           </div>
           <button
@@ -286,6 +294,9 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                     {roundedProb}%
                   </div>
                   <div className={`text-sm font-semibold ${TIER_STYLES[prediction.tier]}`}>{prediction.tierLabel}</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                    likely range {Math.round(prediction.passLow)}–{Math.round(prediction.passHigh)}%
+                  </div>
                 </>
               )}
             </div>
@@ -296,6 +307,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
               </div>
               <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
                 {correct} of {total}
+                {calibration && !tooFew && <> · {prediction.equatedPercent.toFixed(1)}% after form difficulty</>}
               </div>
             </div>
             {!tooFew && (
@@ -310,6 +322,18 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
                   </div>
                 </div>
                 <div className="col-span-2 text-xs rounded bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 p-3 text-slate-700 dark:text-slate-200 leading-relaxed">
+                  {calibration && (
+                    <span className="block mb-1.5" data-testid="form-calibration">
+                      <strong>Form {calibration.form} passing line: about {prediction.passLinePct.toFixed(0)}% correct</strong>{' '}
+                      (it runs from 62% to 66% across Forms 25–31). {calibration.communityNote}
+                    </span>
+                  )}
+                  {prediction.predictedScore < STEP1_PASSING_SCORE && roundedProb >= 50 && (
+                    <span className="block mb-1.5">
+                      This form puts you under {STEP1_PASSING_SCORE}. Going by NBME's data, about {roundedProb}% of students
+                      scoring here still passed Step 1 within two weeks.
+                    </span>
+                  )}
                   {roundedProb >= 90 ? (
                     <>
                       You are above the 90% line ({prediction.pctFor90.toFixed(0)}% correct). Keep it there on your next form;
@@ -336,7 +360,7 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
           </div>
           {!tooFew && (
             <div>
-              <PassCurve pct={overallPct} items={total} />
+              <PassCurve pct={overallPct} items={total} examId={exam.exam_id} />
               <div className="text-[10px] text-slate-500 dark:text-slate-400 text-center -mt-1">
                 Percent correct → pass likelihood (dashed line = 90%)
               </div>
@@ -351,21 +375,31 @@ export const ScoreReport: React.FC<ScoreReportProps> = ({ exam, session, scope, 
               reporting; results are pass/fail since Jan 2022).
             </p>
             <p>
-              <strong>Score equivalent:</strong> 124.45 + 1.448 × percent correct, the published regression of Free 120 percent
-              correct on real Step 1 scores (R² = 0.475, USMLE Privateers prediction models).
+              <strong>Form difficulty:</strong>{' '}
+              {calibration ? (
+                <>
+                  on Form {calibration.form} the 3-digit equivalent is {calibration.intercept} − {calibration.slope} × wrong
+                  answers out of 200 (nbmecalculator.com). These lines come from scores students shared on Reddit and SDN. The
+                  site gives no sample size, and NBME does not publish raw conversions, so treat differences between forms as
+                  approximate. The "reads high" or "reads low" comments are student opinion and are not added to your score.
+                </>
+              ) : (
+                <>there is no difficulty data for this exam, so your raw percent is used as is, with a wider range.</>
+              )}
             </p>
             <p>
-              <strong>Uncertainty:</strong> that regression leaves about ±13.8 points of error (Step 1 SD ≈ 19 × √(1 − 0.475)); fewer
-              items than a full Free 120 widen it further. Pass likelihood is the share of that range above {STEP1_PASSING_SCORE}.
+              <strong>Pass likelihood:</strong> from NBME's own study of 23,271 US and Canadian MD students (Fan et al., 2024).
+              Among those whose last self-assessment was within two weeks of Step 1, an equated 52% meant a 50% chance of
+              passing and 62% meant 91%. That is why a score a little under {STEP1_PASSING_SCORE} can still show a good chance:
+              most of those students went on to pass.
             </p>
             <p>
-              <strong>Cross-check:</strong> this gives ~87% at 60% correct and ~95% at 65%, matching usmlepredictor.com's curve
-              (built from 1,742 shared Step 1 reports: 60% ≈ 84%, 64–71% "likely pass"). NBME's own guidance says a
-              self-assessment score lands within about 4 points of your true level two-thirds of the time.
+              <strong>Range:</strong> NBME says a repeat score lands within 4 points two-thirds of the time. Fewer than 200
+              questions and the form conversion widen that.
             </p>
             <p>
-              <strong>Limits:</strong> forms differ by a few points in difficulty, and this uses raw percent correct, not NBME's
-              equated score. Treat it as a well-grounded estimate, not an official prediction.
+              <strong>Limits:</strong> the study used official, timed self-assessments. Questions you have seen before, untimed
+              blocks, or a test date more than two weeks away make this read too high. It is not an official prediction.
             </p>
           </div>
         )}

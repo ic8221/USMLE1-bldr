@@ -2,27 +2,46 @@
  * Score report model: category normalization, NBME-weighted priorities,
  * and a Step 1 pass-likelihood estimate grounded in published data.
  *
- * PASS LIKELIHOOD — where the numbers come from
- * 1. Step 1 passing standard = 196 on the legacy 3-digit scale (usmle.org,
- *    "Score Reporting"; in effect since 26 Jan 2022, results now pass/fail).
- * 2. Percent correct -> 3-digit equivalent uses the community regression of
- *    Free 120 percent correct on actual Step 1 scores (USMLE Privateers wiki,
- *    "Prediction score models"): Step1 = 124.451 + 1.448 x pct, R^2 = 0.475.
- * 3. Prediction error: with Step 1 SD ~19 and R^2 = 0.475, the residual SD is
- *    19 x sqrt(1 - 0.475) ~ 13.8 points. When fewer items were answered than a
- *    full 120-item Free 120, the extra binomial sampling error is added.
- * 4. P(pass) = Phi((predicted - 196) / sigma).
- * Cross-check: this gives ~87% at 60% correct and ~95% at 65%, in line with
- * usmlepredictor.com's curve (calibrated on 1,742 Step 1 reports: 60% EPC ~84%,
- * 64-71% "likely pass") and NBME's guidance that a self-assessment score is
- * within about 4 points of the true score two-thirds of the time.
+ * PASS LIKELIHOOD: where the numbers come from
+ * 1. Raw percent -> equated percent. Forms differ in difficulty, so the raw
+ *    percent is first put on NBME's equated percent correct (EPC) scale with
+ *    the per-form lines in formCalibration.ts (community data). Exams with no
+ *    calibration use the raw percent as is, with a wider error.
+ * 2. Equated percent -> P(pass). NBME's own study (Fan et al., Med Sci Educ
+ *    2024;35:149-155, PMC11933626) followed 23,271 US/Canadian MD students.
+ *    For the 16,207 whose last self-assessment was 0-14 days before Step 1, an
+ *    EPC of 52 meant a 50% chance of passing and 62 meant 91%. The logistic
+ *    curve below goes through those two points (the paper's rounded slope is
+ *    0.23). NBME sample reports agree: 53 -> 52%, 69 -> 97%.
+ * 3. Passing standard: 196 on the legacy scale, which is EPC 62, the bottom of
+ *    NBME's "low-pass range" (62-68).
+ * 4. Range: NBME says a repeat score lands within 4 EPC points two-thirds of
+ *    the time. Fewer than 200 items and the form conversion widen that.
+ * Cross-check: the Free 120 regression used before (124.451 + 1.448 x pct,
+ * SD 13.8) gives 52% / 87% / 98% at 50 / 60 / 70%, close to this curve.
  */
 
+import { CALIBRATED_FORM_ITEMS, calibrationFor, FORM_CALIBRATIONS } from './formCalibration';
+
 export const STEP1_PASSING_SCORE = 196;
-export const REGRESSION_INTERCEPT = 124.451;
-export const REGRESSION_SLOPE = 1.448;
-export const RESIDUAL_SD = 13.8;
-const REFERENCE_ITEMS = 120;
+/** Equated percent correct that matches the Step 1 passing standard. */
+export const PASSING_EPC = 62;
+/** Logistic curve through NBME's published 52 -> 50% and 62 -> 91%. */
+export const PASS_CURVE_MIDPOINT = 52;
+export const PASS_CURVE_SLOPE = Math.log(0.91 / 0.09) / 10;
+/** NBME: a repeat score is within 4 EPC points two-thirds of the time. */
+export const EPC_MEASUREMENT_ERROR = 4;
+/** Extra error (EPC points) from converting raw percent to equated percent. */
+const CONVERSION_ERROR = { calibrated: 1.5, uncalibrated: 2.5 };
+const REFERENCE_ITEMS = 200;
+
+/**
+ * Legacy 3-digit points per equated percentage point: the average line over
+ * forms 25-31. Assumes an average form's raw percent spreads like the EPC.
+ */
+const calibratedForms = Object.values(FORM_CALIBRATIONS);
+export const SCORE_POINTS_PER_EPC =
+  (calibratedForms.reduce((sum, f) => sum + f.slope, 0) / calibratedForms.length) * (CALIBRATED_FORM_ITEMS / 100);
 
 // ---------------------------------------------------------------------------
 // Category normalization (tags in the bank use many spellings)
@@ -178,20 +197,6 @@ export const NBME_TASK_WEIGHTS: Record<string, number> = {
 // Statistics helpers
 // ---------------------------------------------------------------------------
 
-/** Standard normal CDF (Abramowitz-Stegun 7.1.26, error < 1.5e-7). */
-export function normalCdf(z: number): number {
-  const sign = z < 0 ? -1 : 1;
-  const x = Math.abs(z) / Math.SQRT2;
-  const t = 1 / (1 + 0.3275911 * x);
-  const y =
-    1 -
-    ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
-      0.254829592) *
-      t *
-      Math.exp(-x * x);
-  return 0.5 * (1 + sign * y);
-}
-
 /** 95% Wilson score interval for k successes out of n, as percentages. */
 export function wilsonInterval(k: number, n: number): [number, number] {
   if (n <= 0) return [0, 100];
@@ -210,109 +215,166 @@ export function wilsonInterval(k: number, n: number): [number, number] {
 export type ReadinessTier = 'very_likely' | 'likely' | 'borderline' | 'at_risk';
 
 export interface PassPrediction {
-  percentCorrect: number;
+  percentCorrect: number; // raw
   itemsScored: number;
+  /** Percent correct after allowing for form difficulty (NBME EPC scale). */
+  equatedPercent: number;
+  /** True when the form has its own difficulty calibration. */
+  calibrated: boolean;
+  /** Raw percent on this form that equals the Step 1 passing standard. */
+  passLinePct: number;
   predictedScore: number; // legacy 3-digit equivalent
   scoreLow: number; // ~68% range
   scoreHigh: number;
-  sigma: number;
+  sigma: number; // equated percentage points
   passProbability: number; // 0-100
+  passLow: number; // pass likelihood at the low / high end of the range
+  passHigh: number;
   tier: ReadinessTier;
   tierLabel: string;
-  pctFor90: number; // percent correct needed for 90% pass likelihood
+  pctFor90: number; // raw percent on this form needed for 90% pass likelihood
   pctFor95: number;
   itemsNeededFor90: number; // more correct answers (on this many items) needed
 }
 
-export function predictionSigma(percentCorrect: number, items: number): number {
-  const p = Math.min(0.99, Math.max(0.01, percentCorrect / 100));
-  const se = (n: number) => 100 * Math.sqrt((p * (1 - p)) / Math.max(1, n));
-  const extra = Math.max(0, se(items) ** 2 - se(REFERENCE_ITEMS) ** 2);
-  return Math.sqrt(RESIDUAL_SD ** 2 + REGRESSION_SLOPE ** 2 * extra);
+const clampPct = (v: number) => Math.min(100, Math.max(0, v));
+const epcToScore = (epc: number) => STEP1_PASSING_SCORE + (epc - PASSING_EPC) * SCORE_POINTS_PER_EPC;
+const scoreToEpc = (score: number) => PASSING_EPC + (score - STEP1_PASSING_SCORE) / SCORE_POINTS_PER_EPC;
+
+/** Raw percent on a form -> equated percent (unchanged for uncalibrated exams). */
+export function equatePercent(rawPct: number, examId?: string): number {
+  const cal = calibrationFor(examId);
+  if (!cal) return rawPct;
+  const wrong = (1 - rawPct / 100) * CALIBRATED_FORM_ITEMS;
+  return clampPct(scoreToEpc(cal.intercept - cal.slope * wrong));
 }
 
-export function tierFor(prob: number): { tier: ReadinessTier; label: string } {
+/** Equated percent -> the raw percent that earns it on a given form. */
+export function rawPercentFor(epc: number, examId?: string): number {
+  const cal = calibrationFor(examId);
+  if (!cal) return clampPct(epc);
+  const wrong = (cal.intercept - epcToScore(epc)) / cal.slope;
+  return clampPct((1 - wrong / CALIBRATED_FORM_ITEMS) * 100);
+}
+
+/** Error not already inside NBME's pass curve: short tests and form conversion. */
+function extraVariance(epc: number, items: number, calibrated: boolean): number {
+  const p = Math.min(0.99, Math.max(0.01, epc / 100));
+  const samplingVar = (n: number) => (10000 * p * (1 - p)) / Math.max(1, n);
+  const conversion = calibrated ? CONVERSION_ERROR.calibrated : CONVERSION_ERROR.uncalibrated;
+  return Math.max(0, samplingVar(items) - samplingVar(REFERENCE_ITEMS)) + conversion ** 2;
+}
+
+export function predictionSigma(epc: number, items: number, calibrated = false): number {
+  return Math.sqrt(EPC_MEASUREMENT_ERROR ** 2 + extraVariance(epc, items, calibrated));
+}
+
+/** Pass probability (1-99) for an equated percent. */
+function passProbabilityForEpc(epc: number, items: number, calibrated: boolean): number {
+  const eta = PASS_CURVE_SLOPE * (epc - PASS_CURVE_MIDPOINT);
+  // Averages the logistic curve over the extra error (probit approximation).
+  const shrink = Math.sqrt(1 + (Math.PI / 8) * PASS_CURVE_SLOPE ** 2 * extraVariance(epc, items, calibrated));
+  return Math.min(99, Math.max(1, 100 / (1 + Math.exp(-eta / shrink))));
+}
+
+/** Below the passing line a form never reads better than "Borderline". */
+export function tierFor(prob: number, epc = 100): { tier: ReadinessTier; label: string } {
+  if (prob < 65) return { tier: 'at_risk', label: 'At risk' };
+  if (epc < PASSING_EPC) return { tier: 'borderline', label: 'Borderline: below the passing line' };
   if (prob >= 95) return { tier: 'very_likely', label: 'Very likely to pass' };
   if (prob >= 85) return { tier: 'likely', label: 'Likely to pass' };
-  if (prob >= 65) return { tier: 'borderline', label: 'Borderline' };
-  return { tier: 'at_risk', label: 'At risk' };
+  return { tier: 'borderline', label: 'Borderline' };
 }
 
-function pctForProbability(prob: number, items: number): number {
+function epcForProbability(probPct: number, items: number, calibrated: boolean): number {
   let lo = 0;
   let hi = 100;
-  const probPct = prob * 100;
   for (let i = 0; i < 60; i++) {
     const mid = (lo + hi) / 2;
-    if (passProbabilityAt(mid, items) < probPct) lo = mid;
+    if (passProbabilityForEpc(mid, items, calibrated) < probPct) lo = mid;
     else hi = mid;
   }
-  return Math.min(100, (lo + hi) / 2);
+  return (lo + hi) / 2;
 }
 
-export function predictPass(correct: number, items: number): PassPrediction | null {
-  if (items <= 0) return null;
-  const pct = (correct / items) * 100;
-  const predicted = REGRESSION_INTERCEPT + REGRESSION_SLOPE * pct;
-  const sigma = predictionSigma(pct, items);
-  const prob = normalCdf((predicted - STEP1_PASSING_SCORE) / sigma) * 100;
-  const { tier, label } = tierFor(prob);
-  const pctFor90 = pctForProbability(0.9, items);
-  const pctFor95 = pctForProbability(0.95, items);
+function buildPrediction(
+  rawPct: number,
+  epc: number,
+  items: number,
+  calibrated: boolean,
+  examId?: string
+): PassPrediction {
+  const sigma = predictionSigma(epc, items, calibrated);
+  const prob = passProbabilityForEpc(epc, items, calibrated);
+  const { tier, label } = tierFor(prob, epc);
+  const pctFor90 = rawPercentFor(epcForProbability(90, items, calibrated), examId);
+  const pctFor95 = rawPercentFor(epcForProbability(95, items, calibrated), examId);
   return {
-    percentCorrect: pct,
+    percentCorrect: rawPct,
     itemsScored: items,
-    predictedScore: Math.round(predicted),
-    scoreLow: Math.round(predicted - sigma),
-    scoreHigh: Math.round(predicted + sigma),
+    equatedPercent: epc,
+    calibrated,
+    passLinePct: rawPercentFor(PASSING_EPC, examId),
+    predictedScore: Math.round(epcToScore(epc)),
+    scoreLow: Math.round(epcToScore(epc - sigma)),
+    scoreHigh: Math.round(epcToScore(epc + sigma)),
     sigma,
-    passProbability: Math.min(99, Math.max(1, prob)),
+    passProbability: prob,
+    passLow: passProbabilityForEpc(epc - sigma, items, calibrated),
+    passHigh: passProbabilityForEpc(epc + sigma, items, calibrated),
     tier,
     tierLabel: label,
     pctFor90,
     pctFor95,
-    itemsNeededFor90: Math.max(0, Math.ceil((pctFor90 / 100) * items - correct)),
+    itemsNeededFor90: Math.max(0, Math.ceil(((pctFor90 - rawPct) / 100) * items - 1e-9)),
   };
 }
 
-/** Pass probability for an arbitrary percent (used for "what-if" gains). */
-export function passProbabilityAt(percentCorrect: number, items: number): number {
-  const predicted = REGRESSION_INTERCEPT + REGRESSION_SLOPE * percentCorrect;
-  const sigma = predictionSigma(percentCorrect, items);
-  return Math.min(99, Math.max(1, normalCdf((predicted - STEP1_PASSING_SCORE) / sigma) * 100));
+export function predictPass(correct: number, items: number, examId?: string): PassPrediction | null {
+  if (items <= 0) return null;
+  const pct = (correct / items) * 100;
+  return buildPrediction(pct, equatePercent(pct, examId), items, Boolean(calibrationFor(examId)), examId);
+}
+
+/** Pass probability for an arbitrary raw percent on a form (used for "what-if" gains). */
+export function passProbabilityAt(percentCorrect: number, items: number, examId?: string): number {
+  return passProbabilityForEpc(equatePercent(percentCorrect, examId), items, Boolean(calibrationFor(examId)));
 }
 
 /**
- * Combines several full-length attempts into one readiness estimate. Newer
- * attempts count more (weights 1, 2, 3 ... oldest to newest, last 4 only),
- * the way students and advisors read a trend of NBME forms.
+ * Combines several full-length attempts into one readiness estimate. Each form
+ * is equated first, so an easy and a hard form can be averaged and the trend is
+ * not just a change of form. Newer attempts count more (weights 1, 2, 3 ...
+ * oldest to newest, last 4 only). `trendPerAttempt` is in equated points.
  */
 export function combinedReadiness(
-  attempts: { correct: number; items: number; timestamp: number }[]
+  attempts: { correct: number; items: number; timestamp: number; examId?: string }[]
 ): (PassPrediction & { attemptsUsed: number; trendPerAttempt: number }) | null {
   const usable = attempts
     .filter((a) => a.items >= 40)
     .sort((a, b) => a.timestamp - b.timestamp)
-    .slice(-4);
+    .slice(-4)
+    .map((a) => {
+      const raw = (a.correct / a.items) * 100;
+      return { ...a, raw, epc: equatePercent(raw, a.examId) };
+    });
   if (usable.length === 0) return null;
   let wSum = 0;
-  let pctSum = 0;
+  let rawSum = 0;
+  let epcSum = 0;
   let varianceDenom = 0;
   usable.forEach((a, i) => {
     const w = i + 1;
     wSum += w;
-    pctSum += w * ((a.correct / a.items) * 100);
+    rawSum += w * a.raw;
+    epcSum += w * a.epc;
     varianceDenom += (w * w) / a.items;
   });
-  const pct = pctSum / wSum;
   const effectiveItems = Math.max(1, Math.round((wSum * wSum) / varianceDenom));
-  const pred = predictPass((pct / 100) * effectiveItems, effectiveItems)!;
-  let trend = 0;
-  if (usable.length >= 2) {
-    const first = (usable[0].correct / usable[0].items) * 100;
-    const last = (usable[usable.length - 1].correct / usable[usable.length - 1].items) * 100;
-    trend = (last - first) / (usable.length - 1);
-  }
+  const allCalibrated = usable.every((a) => calibrationFor(a.examId));
+  const pred = buildPrediction(rawSum / wSum, epcSum / wSum, effectiveItems, allCalibrated);
+  const trend =
+    usable.length >= 2 ? (usable[usable.length - 1].epc - usable[0].epc) / (usable.length - 1) : 0;
   return { ...pred, attemptsUsed: usable.length, trendPerAttempt: trend };
 }
 
@@ -350,7 +412,8 @@ export function buildCategoryProfile(
   weights: Record<string, number>,
   overallCorrect: number,
   overallTotal: number,
-  target = 0.8
+  target = 0.8,
+  examId?: string
 ): CategoryProfileRow[] {
   const overall = overallTotal > 0 ? overallCorrect / overallTotal : 0;
   const map = new Map<string, { c: number; n: number }>();
@@ -380,7 +443,7 @@ export function buildCategoryProfile(
       relative,
       examWeight: w,
       gainPoints: gain,
-      passProbAfter: passProbabilityAt(Math.min(100, overallPct + gain), overallTotal),
+      passProbAfter: passProbabilityAt(Math.min(100, overallPct + gain), overallTotal, examId),
     });
   }
   return rows.sort((a, b) => a.accuracy - b.accuracy || b.total - a.total);
