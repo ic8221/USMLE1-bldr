@@ -58,3 +58,20 @@ test('choice tables need one cell per heading', () => {
   assert.equal(choiceCells({ choices }), null);
   assert.equal(choiceLabel({ choices, choice_headers: ['PTH', 'Ca²⁺'] }, 'A'), '↑ / normal');
 });
+
+test('italic markers inside a bold glossary link do not leak', () => {
+  assert.deepEqual(parseInlineFormatting('**[[cocci|*Coccidioides immitis*]]** grows'), [
+    { text: 'Coccidioides immitis', term: 'cocci', bold: true },
+    { text: ' grows' },
+  ]);
+});
+
+test('italics nest inside bold, and allele stars are not italics', () => {
+  assert.deepEqual(parseInlineFormatting('**caused by *Proteus*** or *E. coli*'), [
+    { text: 'caused by ', bold: true },
+    { text: 'Proteus', bold: true, italic: true },
+    { text: ' or ' },
+    { text: 'E. coli', italic: true },
+  ]);
+  assert.equal(toPlainText('ALDH2*2 and HLA-B*27'), 'ALDH2*2 and HLA-B*27');
+});

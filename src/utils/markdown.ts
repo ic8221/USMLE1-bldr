@@ -260,19 +260,9 @@ export function stripGlossaryLinks(text: string): string {
   );
 }
 
-/** Splits bold/italic text so [[term]] links inside it stay clickable and keep the style. */
-function withGlossaryLinks(text: string, style: { bold?: boolean; italic?: boolean }): InlineToken[] {
-  const out: InlineToken[] = [];
-  const re = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    if (m.index > last) out.push({ text: text.slice(last, m.index), ...style });
-    out.push({ text: (m[2] ?? m[1]).trim(), term: glossaryKey(m[1]), ...style });
-    last = re.lastIndex;
-  }
-  if (last < text.length) out.push({ text: text.slice(last), ...style });
-  return out.length > 0 ? out : [{ text, ...style }];
+/** Link label without the *italic* markers some species names carry. */
+function linkLabel(label: string): string {
+  return label.replace(/\*/g, '').trim();
 }
 
 const SCRIPT_PATTERN =
@@ -305,33 +295,28 @@ export function toPlainText(text: string): string {
  * formatting safely into tokens.
  */
 export function parseInlineFormatting(text: string): InlineToken[] {
-  const tokens: InlineToken[] = [];
-  const regex = /(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|\*[^*]+\*)/g;
-  let lastIndex = 0;
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      tokens.push({ text: text.slice(lastIndex, match.index) });
-    }
-    const raw = match[0];
-    if (raw.startsWith('[[') && raw.endsWith(']]')) {
-      const inner = raw.slice(2, -2);
-      const pipe = inner.indexOf('|');
-      const term = pipe >= 0 ? inner.slice(0, pipe) : inner;
-      const label = pipe >= 0 ? inner.slice(pipe + 1) : inner;
-      tokens.push({ text: label.trim(), term: glossaryKey(term) });
-    } else if (raw.startsWith('**') && raw.endsWith('**')) {
-      tokens.push(...withGlossaryLinks(raw.slice(2, -2), { bold: true }));
-    } else if (raw.startsWith('*') && raw.endsWith('*')) {
-      tokens.push(...withGlossaryLinks(raw.slice(1, -1), { italic: true }));
-    }
-    lastIndex = regex.lastIndex;
-  }
-
-  if (lastIndex < text.length) {
-    tokens.push({ text: text.slice(lastIndex) });
-  }
-
+  const tokens = parseStyled(text, {});
   return tokens.length > 0 ? tokens.flatMap(withScripts) : [{ text }];
+}
+
+/** Links, then **bold** (which may contain *italic* and links), then *italic*. */
+const INLINE_PATTERN =
+  /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]|\*\*(?=\S)(.+?)\*\*(?!\*)|(?<![\p{L}\d*])\*(?=[^\s*])((?:\[\[[^\]]+\]\]|[^*])+)\*(?!\*)/gsu;
+
+function parseStyled(text: string, style: { bold?: boolean; italic?: boolean }): InlineToken[] {
+  const tokens: InlineToken[] = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE_PATTERN)) {
+    if (m.index > last) tokens.push({ text: text.slice(last, m.index), ...style });
+    if (m[1] !== undefined) {
+      tokens.push({ text: linkLabel(m[2] ?? m[1]), term: glossaryKey(m[1]), ...style });
+    } else if (m[3] !== undefined) {
+      tokens.push(...parseStyled(m[3], { ...style, bold: true }));
+    } else {
+      tokens.push(...parseStyled(m[4], { ...style, italic: true }));
+    }
+    last = m.index + m[0].length;
+  }
+  if (last < text.length) tokens.push({ text: text.slice(last), ...style });
+  return tokens;
 }

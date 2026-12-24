@@ -29,7 +29,7 @@ function styleToken(tok: InlineToken, key: React.Key, content: React.ReactNode):
   else if (tok.script === 'sup') node = <sup>{node}</sup>;
   if (tok.bold) {
     return (
-      <strong key={key} className="font-semibold">
+      <strong key={key} className={`font-semibold ${tok.italic ? 'italic' : ''}`}>
         {node}
       </strong>
     );
