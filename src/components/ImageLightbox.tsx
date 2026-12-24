@@ -14,11 +14,16 @@ export const ImageLightbox: React.FC<ImageLightboxProps> = ({
   const [zoom, setZoom] = useState(100);
   const [inverted, setInverted] = useState(false);
 
+  // Reset only when a different image opens. Parents re-render every second with the exam
+  // timer and may pass a new onClose each time, which must not undo the student's zoom.
+  const file = image?.file;
   useEffect(() => {
-    if (!image) return;
     setZoom(100);
     setInverted(false);
+  }, [file]);
 
+  useEffect(() => {
+    if (!image) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };

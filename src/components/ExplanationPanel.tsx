@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight, X } from 'lucide-react';
 import { GlossaryEntry, Question, QuestionImage } from '../types/exam';
 import { ImageLightbox } from './ImageLightbox';
-import { MarkdownRenderer } from './MarkdownRenderer';
-import { glossaryKey } from '../utils/markdown';
+import { InlineText, MarkdownRenderer } from './MarkdownRenderer';
+import { choiceLabel, glossaryKey } from '../utils/markdown';
 
 interface ExplanationPanelProps {
   question: Question;
@@ -133,7 +133,7 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
     ? [pickedWrong, ...wrongLetters.filter((l) => l !== pickedWrong)]
     : wrongLetters;
   const choiceText = (letter: string) =>
-    question.choices.find((c) => c.letter === letter)?.text ?? '';
+    choiceLabel(question, letter);
 
   return (
     <div className="space-y-5" data-testid="explanation-v2">
@@ -178,7 +178,7 @@ export const ExplanationPanel: React.FC<ExplanationPanelProps> = ({ question, cu
                   }`}
                 >
                   <div className="text-xs font-semibold text-slate-600 dark:text-slate-400 mb-0.5">
-                    {letter}. {choiceText(letter)}
+                    {letter}. <InlineText text={choiceText(letter)} />
                     {isPicked && (
                       <span className="ml-2 text-red-700 dark:text-red-400">Your answer</span>
                     )}

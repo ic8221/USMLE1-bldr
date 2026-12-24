@@ -28,6 +28,7 @@ function contentSignature(q: Question): string {
   return JSON.stringify([
     q.stem,
     q.choices.map((c) => `${c.letter}:${c.text}`),
+    q.choice_headers ?? null,
     (q.images ?? []).map((i) => i.label),
     q.explanation,
     q.educational_objective,

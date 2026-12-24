@@ -37,7 +37,8 @@ import { ExamMode, TimerMode } from '../types/exam';
 import { CalculatorModal } from './CalculatorModal';
 import { ImageLightbox } from './ImageLightbox';
 import { LabValuesDrawer } from './LabValuesDrawer';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { InlineText, MarkdownRenderer } from './MarkdownRenderer';
+import { choiceCells, toPlainText } from '../utils/markdown';
 import { ExplanationPanel } from './ExplanationPanel';
 import { NotesDrawer } from './NotesDrawer';
 
@@ -236,6 +237,9 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
   const currentBlock = session.blocks[session.currentBlockIndex];
   const currentQuestionId = currentBlock?.questionIds[session.currentItemIndex];
   const question = currentQuestionId ? questionMap.get(currentQuestionId) : undefined;
+
+  // Column layout for table-style answer choices; null keeps the plain list.
+  const choiceTable = question ? choiceCells(question) : null;
 
   const isTutorChecked = question ? Boolean(session.checkedQuestions[question.id]) : false;
   const isChoiceLocked = isReviewMode || isTutorChecked;
@@ -938,8 +942,32 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               {/* Official USMLE Single Bordered Answer Choices Box */}
               <fieldset className="w-fit min-w-[260px] max-w-full border border-[#1c4872] border-b-[7px] border-b-[#1c4872] dark:border-sky-600 dark:border-b-sky-500 bg-white dark:bg-[#111c2b] pt-2 pb-3">
                 <legend className="sr-only">Answer choices</legend>
-                <div>
-                  {question.choices.map((choice) => {
+                <div
+                  data-testid="choices"
+                  className={choiceTable ? 'grid' : undefined}
+                  style={
+                    choiceTable
+                      ? {
+                          gridTemplateColumns: `max-content repeat(${choiceTable.headers.length}, minmax(0, max-content)) auto`,
+                        }
+                      : undefined
+                  }
+                >
+                  {choiceTable && (
+                    <div
+                      data-testid="choice-headers"
+                      className="col-span-full grid grid-cols-subgrid items-end pl-1.5 pr-1 pb-1 font-bold text-black dark:text-slate-100"
+                    >
+                      <span />
+                      {choiceTable.headers.map((header, idx) => (
+                        <span key={idx} className="px-3 sm:px-4 max-w-[13em] text-center leading-tight">
+                          <InlineText text={header} />
+                        </span>
+                      ))}
+                      <span />
+                    </div>
+                  )}
+                  {question.choices.map((choice, choiceIdx) => {
                     const isSelected = currentAnswer === choice.letter;
                     const isStruck = struckLetters.includes(choice.letter);
                     const isCorrectChoice =
@@ -958,6 +986,11 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                       rowBg = 'dark:bg-[#173049]';
                     }
 
+                    const choiceTextClass =
+                      isStruck && !showExplanation
+                        ? 'line-through text-slate-400 dark:text-slate-500'
+                        : 'text-slate-900 dark:text-slate-100';
+
                     return (
                       <div
                         key={choice.letter}
@@ -965,9 +998,23 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                           e.preventDefault();
                           onToggleStrikethrough(question.id, choice.letter);
                         }}
-                        className={`group flex items-start gap-6 pl-1.5 pr-1 py-1.5 transition-colors ${rowBg}`}
+                        className={`group pl-1.5 pr-1 py-1.5 transition-colors ${
+                          choiceTable
+                            ? 'col-span-full grid grid-cols-subgrid items-start'
+                            : 'flex items-start gap-6'
+                        } ${rowBg}`}
                       >
-                        <label className="flex-1 flex items-start gap-1 cursor-pointer">
+                        <label
+                          className={`cursor-pointer items-start ${
+                            choiceTable ? 'grid grid-cols-subgrid' : 'flex-1 flex gap-1'
+                          }`}
+                          style={
+                            choiceTable
+                              ? { gridColumn: `1 / span ${choiceTable.headers.length + 1}` }
+                              : undefined
+                          }
+                        >
+                          <span className={choiceTable ? 'flex items-start gap-1' : 'contents'}>
                           <input
                             type="radio"
                             name={`q-${question.id}`}
@@ -979,18 +1026,28 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                             }
                             className="mt-1 w-3.5 h-3.5 accent-[#1c4872] dark:accent-sky-400 shrink-0 cursor-pointer disabled:cursor-default"
                           />
-                          <span
-                            className={`flex-1 leading-snug ${
-                              isStruck && !showExplanation
-                                ? 'line-through text-slate-400 dark:text-slate-500'
-                                : 'text-slate-900 dark:text-slate-100'
-                            }`}
-                          >
-                            <span className="mr-1">
-                              {choice.letter}.
-                            </span>
-                            <span>{choice.text}</span>
+                          {choiceTable && (
+                            <span className={`leading-snug ${choiceTextClass}`}>{choice.letter}.</span>
+                          )}
                           </span>
+                          {choiceTable ? (
+                            choiceTable.rows[choiceIdx].map((cell, idx) => (
+                              <span
+                                key={idx}
+                                className={`px-3 sm:px-4 text-center leading-snug ${choiceTextClass}`}
+                              >
+                                <span className="sr-only">{toPlainText(choiceTable.headers[idx])}: </span>
+                                <InlineText text={cell} />
+                              </span>
+                            ))
+                          ) : (
+                            <span className={`flex-1 leading-snug ${choiceTextClass}`}>
+                              <span className="mr-1">{choice.letter}.</span>
+                              <span>
+                                <InlineText text={choice.text} />
+                              </span>
+                            </span>
+                          )}
                         </label>
 
                         {/* Status Indicators in Review/Tutor Mode OR Classic USMLE "ab" Strikeout Button */}
@@ -1159,7 +1216,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
                         Educational Objective
                       </h3>
                       <p className="text-[0.95em] leading-relaxed text-slate-800 dark:text-slate-100">
-                        {question.educational_objective}
+                        <InlineText text={question.educational_objective} />
                       </p>
                     </div>
                   )}

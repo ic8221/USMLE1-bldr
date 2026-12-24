@@ -23,6 +23,11 @@ export interface Question {
   item_number: number;
   stem: string;
   choices: QuestionChoice[];
+  /**
+   * Column headings for table-style answer choices. Each choice's text then holds one cell per
+   * heading, separated by " | " (e.g. "↑ | normal").
+   */
+  choice_headers?: string[];
   correct_answer: string;
   explanation: string;
   educational_objective: string;

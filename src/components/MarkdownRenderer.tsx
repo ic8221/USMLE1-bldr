@@ -5,7 +5,12 @@ import {
   removeHighlightRange,
   segmentTextWithHighlights,
 } from '../utils/highlightEngine';
-import { parseInlineFormatting, parseMarkdownBlocks } from '../utils/markdown';
+import {
+  InlineToken,
+  normalizeNotation,
+  parseInlineFormatting,
+  parseMarkdownBlocks,
+} from '../utils/markdown';
 
 interface MarkdownRendererProps {
   content: string;
@@ -16,6 +21,37 @@ interface MarkdownRendererProps {
   /** Renders a [[glossary term|label]] link; without it the label shows as plain text. */
   renderTerm?: (termKey: string, label: string, reactKey: string) => React.ReactNode;
 }
+
+/** Applies a token's sub/superscript, bold and italic styling around its content. */
+function styleToken(tok: InlineToken, key: React.Key, content: React.ReactNode): React.ReactNode {
+  let node = content;
+  if (tok.script === 'sub') node = <sub>{node}</sub>;
+  else if (tok.script === 'sup') node = <sup>{node}</sup>;
+  if (tok.bold) {
+    return (
+      <strong key={key} className={`font-semibold ${tok.italic ? 'italic' : ''}`}>
+        {node}
+      </strong>
+    );
+  }
+  if (tok.italic) {
+    return (
+      <em key={key} className="italic">
+        {node}
+      </em>
+    );
+  }
+  return <React.Fragment key={key}>{node}</React.Fragment>;
+}
+
+/** One line of formatted text (answer choices, table cells) without block parsing. */
+export const InlineText: React.FC<{ text: string }> = ({ text }) => (
+  <>
+    {parseInlineFormatting(normalizeNotation(text)).map((tok, idx) =>
+      styleToken(tok, idx, tok.text)
+    )}
+  </>
+);
 
 /**
  * Computes the character offset of (node, offset) within a container element
@@ -162,31 +198,15 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     const tokens = parseInlineFormatting(rawText);
 
     if (!enableHighlighting) {
-      return tokens.map((tok, idx) => {
-        if (tok.term && renderTerm) {
-          const term = renderTerm(tok.term, tok.text, `${blockId}-t${idx}`);
-          return tok.bold ? (
-            <strong key={idx} className="font-semibold">{term}</strong>
-          ) : (
-            <React.Fragment key={idx}>{term}</React.Fragment>
-          );
-        }
-        if (tok.bold) {
-          return (
-            <strong key={idx} className="font-semibold">
-              {tok.text}
-            </strong>
-          );
-        }
-        if (tok.italic) {
-          return (
-            <em key={idx} className="italic">
-              {tok.text}
-            </em>
-          );
-        }
-        return <React.Fragment key={idx}>{tok.text}</React.Fragment>;
-      });
+      return tokens.map((tok, idx) =>
+        styleToken(
+          tok,
+          idx,
+          tok.term && renderTerm
+            ? renderTerm(tok.term, tok.text, `${blockId}-t${idx}`)
+            : tok.text
+        )
+      );
     }
 
     // Flatten formatted tokens while tracking character offsets so highlight ranges align 1:1 with DOM textContent
@@ -241,29 +261,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         return <React.Fragment key={segIdx}>{seg.text}</React.Fragment>;
       });
 
-      if (tok.term && renderTerm) {
-        const term = renderTerm(tok.term, tok.text, `${blockId}-t${tokIdx}`);
-        return tok.bold ? (
-          <strong key={tokIdx} className="font-semibold">{term}</strong>
-        ) : (
-          <React.Fragment key={tokIdx}>{term}</React.Fragment>
-        );
-      }
-      if (tok.bold) {
-        return (
-          <strong key={tokIdx} className="font-semibold">
-            {renderedSegments}
-          </strong>
-        );
-      }
-      if (tok.italic) {
-        return (
-          <em key={tokIdx} className="italic">
-            {renderedSegments}
-          </em>
-        );
-      }
-      return <React.Fragment key={tokIdx}>{renderedSegments}</React.Fragment>;
+      return styleToken(
+        tok,
+        tokIdx,
+        tok.term && renderTerm
+          ? renderTerm(tok.term, tok.text, `${blockId}-t${tokIdx}`)
+          : renderedSegments
+      );
     });
   };
 
@@ -328,6 +332,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
               className="my-4 overflow-x-auto border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900/70"
             >
               <table className="w-full border-collapse text-left tabular-nums text-[0.92em]">
+                {block.headers.some((header) => header !== '') && (
                 <thead>
                   <tr className="bg-slate-100 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700">
                     {block.headers.map((header, hIdx) => {
@@ -344,6 +349,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                     })}
                   </tr>
                 </thead>
+                )}
                 <tbody>
                   {block.rows.map((row, rIdx) => (
                     <tr
