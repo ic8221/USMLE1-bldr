@@ -1,3 +1,4 @@
+import { toPlainText } from './markdown';
 import {
   AnalyticsBlockRecord,
   AnalyticsItemRecord,
@@ -202,8 +203,7 @@ export function isExamFinished(session: ExamSessionState): boolean {
 }
 
 function buildStemPreview(stem: string): string {
-  const singleLine = stem
-    .replace(/\|[^\n]*\|/g, ' ')
+  const singleLine = toPlainText(stem.replace(/\|[^\n]*\|/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
   if (singleLine.length <= 130) return singleLine;

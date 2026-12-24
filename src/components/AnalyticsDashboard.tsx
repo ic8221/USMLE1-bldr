@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { InlineText } from './MarkdownRenderer';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -985,7 +986,7 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
                             <span className="font-semibold text-slate-800 dark:text-slate-200">
                               Educational Objective:{' '}
                             </span>
-                            {item.educationalObjective}
+                            <InlineText text={item.educationalObjective} />
                           </p>
                         )}
                       </div>
