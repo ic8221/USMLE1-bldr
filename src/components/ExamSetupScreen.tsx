@@ -97,9 +97,8 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
       nextScoped.length >= DEFAULT_QUESTIONS_PER_BLOCK
         ? DEFAULT_QUESTIONS_PER_BLOCK
         : Math.max(1, nextScoped.length);
-    const nextMax = calculateMaxBlocks(nextScoped.length, nextQPerBlock);
     setQuestionsPerBlock(nextQPerBlock);
-    setTotalBlocks(nextMax > 8 ? 8 : Math.max(1, nextMax));
+    setTotalBlocks(Math.max(1, calculateMaxBlocks(nextScoped.length, nextQPerBlock)));
     syncAutoTime(nextQPerBlock, nextScoped.length);
   };
 
@@ -284,7 +283,7 @@ export const ExamSetupScreen: React.FC<ExamSetupScreenProps> = ({
                     className="w-full px-3 py-2 text-sm tabular-nums rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-[#1c4872] dark:focus:ring-sky-500"
                   />
                   <div className="flex items-center gap-3 text-xs">
-                    {maxBlocksAvailable > 1 && (
+                    {clampedTotalBlocks < maxBlocksAvailable && (
                       <button
                         type="button"
                         onClick={() => setTotalBlocks(maxBlocksAvailable)}
