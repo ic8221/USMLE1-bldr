@@ -1136,6 +1136,7 @@ export const ExamWorkspace: React.FC<ExamWorkspaceProps> = ({
               {/* Review / Tutor Explanation Panel */}
               {showExplanation && (
                 <section
+                  key={question.id}
                   aria-label="Answer Explanation"
                   className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800 space-y-5"
                 >

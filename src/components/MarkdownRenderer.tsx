@@ -44,46 +44,35 @@ function styleToken(tok: InlineToken, key: React.Key, content: React.ReactNode):
   return <React.Fragment key={key}>{node}</React.Fragment>;
 }
 
-/** One line of formatted text (answer choices, table cells) without block parsing. */
+/**
+ * One line of formatted text (answer choices, table cells) without block parsing.
+ *
+ * Browser extensions such as AMBOSS, and page translators, split and replace the text nodes React
+ * created. React then updates nodes that are no longer on the page and the old text stays behind.
+ * Keying an element by its text makes React swap the whole element instead, extension nodes included.
+ */
 export const InlineText: React.FC<{ text: string }> = ({ text }) => (
-  <>
+  <span key={text}>
     {parseInlineFormatting(normalizeNotation(text)).map((tok, idx) =>
       styleToken(tok, idx, tok.text)
     )}
-  </>
+  </span>
 );
 
 /**
- * Computes the character offset of (node, offset) within a container element
- * by walking its text nodes in DOM order.
+ * Character offset of (node, offset) within a container, measured on its text so that wrapper
+ * elements added by browser extensions do not shift it.
  */
 function getCharacterOffsetWithin(
   container: HTMLElement,
   targetNode: Node,
   targetOffset: number
 ): number | null {
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
-  let total = 0;
-  let current: Node | null = walker.nextNode();
-
-  while (current) {
-    if (current === targetNode) {
-      return total + targetOffset;
-    }
-    total += current.textContent?.length ?? 0;
-    current = walker.nextNode();
-  }
-
-  // Handle selection anchored on an element node rather than text node
-  if (targetNode === container) {
-    let offset = 0;
-    for (let i = 0; i < targetOffset && i < container.childNodes.length; i++) {
-      offset += container.childNodes[i].textContent?.length ?? 0;
-    }
-    return offset;
-  }
-
-  return null;
+  if (!container.contains(targetNode)) return null;
+  const range = document.createRange();
+  range.selectNodeContents(container);
+  range.setEnd(targetNode, targetOffset);
+  return range.toString().length;
 }
 
 export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
@@ -191,6 +180,13 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
     }
   }, [enableHighlighting, highlights, onHighlightsChange]);
 
+  // Remounts a highlightable block when its highlights change; see InlineText for why.
+  const highlightKey = (blockId: string) =>
+    `${blockId}|${highlights
+      .filter((r) => r.blockId === blockId)
+      .map((r) => `${r.start}-${r.end}`)
+      .join(',')}`;
+
   const renderTextWithFormattingAndHighlights = (
     rawText: string,
     blockId: string
@@ -273,6 +269,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
 
   return (
     <div
+      key={content}
       onMouseUp={enableHighlighting ? handleMouseUp : undefined}
       className={`space-y-4 leading-relaxed ${className}`}
     >
@@ -280,7 +277,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         if (block.type === 'paragraph') {
           return (
             <p
-              key={block.id}
+              key={highlightKey(block.id)}
               data-hl-block={enableHighlighting ? block.id : undefined}
               className="text-slate-900 dark:text-slate-100"
             >
@@ -292,7 +289,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
         if (block.type === 'heading') {
           return (
             <h4
-              key={block.id}
+              key={highlightKey(block.id)}
               data-hl-block={enableHighlighting ? block.id : undefined}
               className="font-semibold text-slate-900 dark:text-slate-50 pt-1"
             >
@@ -314,7 +311,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                 const itemId = `${block.id}-i${idx}`;
                 return (
                   <li
-                    key={itemId}
+                    key={highlightKey(itemId)}
                     data-hl-block={enableHighlighting ? itemId : undefined}
                   >
                     {renderTextWithFormattingAndHighlights(item, itemId)}
@@ -339,7 +336,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                       const cellId = `${block.id}-h${hIdx}`;
                       return (
                         <th
-                          key={cellId}
+                          key={highlightKey(cellId)}
                           data-hl-block={enableHighlighting ? cellId : undefined}
                           className="px-3.5 py-2 font-semibold text-slate-800 dark:text-slate-100 border-r last:border-r-0 border-slate-200 dark:border-slate-700"
                         >
@@ -360,7 +357,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
                         const cellId = `${block.id}-r${rIdx}-c${cIdx}`;
                         return (
                           <td
-                            key={cellId}
+                            key={highlightKey(cellId)}
                             data-hl-block={enableHighlighting ? cellId : undefined}
                             className="px-3.5 py-2 text-slate-800 dark:text-slate-200 border-r last:border-r-0 border-slate-200 dark:border-slate-800"
                           >
